@@ -30,6 +30,29 @@ Ký hiệu: `[x]` xong · `[~]` đã có code, chưa deploy · `[ ]` chưa làm.
 |---|---|---|
 | 9 | Trình duyệt upload ảnh thẳng lên Cloudinary bằng chữ ký từ backend (sửa BE + FE) | Gặp lỗi 413, vì Lambda nhận payload tối đa khoảng 6MB |
 
+## Giai đoạn sau — Domain riêng + Frontend (`nganlab.xyz`)
+
+**Chỉ bắt đầu khi** backend đã chạy ổn trên AWS ít nhất 1 tuần (xong bước 5) và đã tắt Render. Không đổi backend và
+frontend cùng lúc, để có lỗi thì biết ngay lỗi nằm ở phía nào.
+
+| Tên | Trỏ tới |
+|---|---|
+| `moodiary.nganlab.xyz` | Frontend |
+| `api.moodiary.nganlab.xyz` | API Gateway (custom domain) |
+| `noreply@moodiary.nganlab.xyz` | Địa chỉ gửi email |
+
+| # | Việc | Học được | Trạng thái | Xong khi |
+|---|---|---|---|---|
+| D1 | Route 53 hosted zone `moodiary.nganlab.xyz` (trong SAM); thêm 4 bản ghi NS ở nhà cung cấp DNS hiện tại để giao riêng subdomain này cho Route 53. Domain gốc không đổi | Route 53, DNS delegation | [ ] | `dig NS moodiary.nganlab.xyz` trả về nameserver của AWS |
+| D2 | Chứng chỉ ACM (kiểm tra qua DNS) + API Gateway custom domain `api.moodiary.nganlab.xyz` + Alias record | ACM, API Gateway custom domain, Alias | [ ] | `curl https://api.moodiary.nganlab.xyz/health` trả 200 |
+| D3 | Frontend dùng `moodiary.nganlab.xyz` (custom domain trên Vercel, Alias/CNAME trong Route 53); đổi `NEXT_PUBLIC_API_URL` sang domain API; đổi `FrontendAppUrl` trong `samconfig.toml` (CORS, link trong email) | Route 53 | [ ] | Đăng nhập và chạy hết các luồng trên domain mới; link trong email trỏ đúng domain |
+| D4 | Email: xác thực domain trên **SES** (bản ghi DKIM trong Route 53), xin production access, đổi SMTP sang endpoint SES port 587 (không sửa code). Phương án dự phòng: Resend | SES, DKIM/SPF | [ ] | Mail reset password vào Inbox, không vào Spam |
+| D5 | (Tuỳ chọn) Chuyển frontend từ Vercel sang **Amplify Hosting** | Amplify | [ ] | Frontend chạy trên Amplify với cùng domain; Vercel giữ làm phương án quay lại |
+
+**Chi phí thêm:** Route 53 hosted zone $0.50/tháng · ACM miễn phí · SES khoảng $0.10 cho 1.000 mail. Tổng ngân sách vẫn dưới $5.
+
+**Cần trả lời trước khi làm:** DNS của `nganlab.xyz` đang quản lý ở đâu? Domain gốc có đang dùng cho việc gì khác không?
+
 ## Lab SAA (dựng rồi xoá trong buổi, chi phí trừ vào credit)
 
 | # | Việc | Học được | Trạng thái | Xong khi |
@@ -53,6 +76,7 @@ chạy tiếp. Bản chạy thật chỉ dùng phần miễn phí vĩnh viễn, 
 
 ## Nhật ký
 
+- 2026-12-03: thêm giai đoạn "Domain riêng + Frontend" (D1–D5), làm sau khi backend ổn định.
 - 2026-12-03: viết ADR-006, `Dockerfile.lambda`, `infra/app/`, `infra/README.md`, sơ đồ. Rút gọn lộ trình từ 14 xuống
   8 bước + lab. Chưa build image (Docker trên máy công ty không chạy) và chưa deploy.
 - 2026-12-03: viết bước 5: `JobsModule` (`POST /internal/jobs`), 3 `AWS::Scheduler::Schedule`, SQS DLQ, IAM role.
