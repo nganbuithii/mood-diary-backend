@@ -72,6 +72,23 @@ flowchart LR
 
 Full diagram: [`infra/architecture.drawio`](infra/architecture.drawio) · Progress: [`infra/PLAN.md`](infra/PLAN.md)
 
+### Serverless or three-tier?
+
+Both, at different levels. **Logically** the app is three-tier: presentation, application and data are separate.
+**Physically** each tier runs on a managed service instead of servers you operate:
+
+| Tier | Production (serverless) | SAA lab (classic three-tier) |
+|---|---|---|
+| Presentation | Vercel | ALB in public subnets |
+| Application | API Gateway + Lambda | EC2 Auto Scaling Group in private subnets |
+| Data | Neon Postgres | RDS Multi-AZ in private subnets |
+| Cost | About $0/month | About $60+/month, so it is built for a study session and torn down the same day |
+
+The classic VPC/ALB/ASG/RDS version is a lab for the AWS Solutions Architect exam, used to compare cost and
+availability. It is not how the app is served. The four layers under `src/modules/*` (presentation, application, domain,
+infrastructure) are code organization and do not depend on where the app runs. Until the AWS cutover, the API runs as a
+single service on Render.
+
 | AWS DVA-C02 domain | Applied in this project |
 |---|---|
 | Development | Lambda (container image, Web Adapter), API Gateway HTTP API, EventBridge Scheduler + SQS DLQ*, DynamoDB TTL counters* |
