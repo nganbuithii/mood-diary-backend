@@ -38,11 +38,11 @@ export class ResetPasswordUseCase {
     }
 
     const passwordHash = await this.passwordHasher.hash(input.newPassword);
-    await this.userRepository.updatePassword(user.id, passwordHash);
-    await this.resetTokenRepository.markUsed(stored.id);
 
-    // Password just changed — kill every existing session so a stale/leaked
-    // refresh token can no longer be used to stay logged in.
+    if (!(await this.resetTokenRepository.markUsed(stored.id))) {
+      throw new InvalidResetTokenError();
+    }
     await this.refreshTokenRepository.revokeAllForUser(user.id);
+    await this.userRepository.updatePassword(user.id, passwordHash);
   }
 }

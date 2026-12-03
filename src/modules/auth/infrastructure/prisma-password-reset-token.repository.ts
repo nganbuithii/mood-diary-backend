@@ -18,11 +18,12 @@ export class PrismaPasswordResetTokenRepository implements PasswordResetTokenRep
     return this.prisma.passwordResetToken.findUnique({ where: { tokenHash } });
   }
 
-  async markUsed(id: string): Promise<void> {
-    await this.prisma.passwordResetToken.updateMany({
+  async markUsed(id: string): Promise<boolean> {
+    const { count } = await this.prisma.passwordResetToken.updateMany({
       where: { id, usedAt: null },
       data: { usedAt: new Date() },
     });
+    return count === 1;
   }
 
   async invalidateAllForUser(userId: string): Promise<void> {

@@ -22,6 +22,7 @@ import {
   ApiNoContentResponse,
   ApiOkResponse,
   ApiTags,
+  ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { CookieOptions, Request, Response } from 'express';
@@ -72,9 +73,12 @@ export class AuthController {
 
   @Post('register')
   @HttpCode(HttpStatus.CREATED)
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @ApiCreatedResponse({ description: 'User registered', type: UserResponseDto })
   @ApiBadRequestResponse({ description: 'Invalid input' })
   @ApiConflictResponse({ description: 'Email already exists' })
+  @ApiTooManyRequestsResponse({ description: 'Too many sign-ups, try again in a minute' })
   async register(@Body() dto: RegisterDto): Promise<UserResponseDto> {
     try {
       const user = await this.registerUserUseCase.execute(dto);
@@ -87,13 +91,14 @@ export class AuthController {
     }
   }
 
-  // Tokens are never returned in the body — they're set as httpOnly cookies
-  // so client-side JS (and anything it's tricked into running via XSS) can
-  // never read them. The FE only needs `credentials: 'include'` on requests.
+
   @Post('login')
   @HttpCode(HttpStatus.OK)
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @ApiOkResponse({ description: 'Login successful — tokens set as httpOnly cookies', type: UserResponseDto })
   @ApiUnauthorizedResponse({ description: 'Invalid email or password' })
+  @ApiTooManyRequestsResponse({ description: 'Too many login attempts, try again in a minute' })
   async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response): Promise<UserResponseDto> {
     try {
       const { accessToken, refreshToken, user } = await this.loginUserUseCase.execute(dto);
@@ -142,8 +147,7 @@ export class AuthController {
     this.clearAuthCookies(res);
   }
 
-  // Always the same response whether or not the email exists — a different
-  // status/body per case would let a caller enumerate registered accounts.
+
   @Post('forgot-password')
   @HttpCode(HttpStatus.OK)
   @UseGuards(ThrottlerGuard)
@@ -173,9 +177,6 @@ export class AuthController {
     }
   }
 
-  // Requires the current session (access token) — the caller must already be
-  // logged in and prove they know the current password. All refresh tokens
-  // are revoked afterwards so the new password is the only way to stay in.
   @Post('change-password')
   @HttpCode(HttpStatus.NO_CONTENT)
   @UseGuards(JwtAuthGuard)

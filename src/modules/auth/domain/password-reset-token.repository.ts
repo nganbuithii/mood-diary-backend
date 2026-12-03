@@ -16,7 +16,7 @@ export interface CreatePasswordResetTokenInput {
 export interface PasswordResetTokenRepository {
   create(input: CreatePasswordResetTokenInput): Promise<PasswordResetTokenEntity>;
   findByTokenHash(tokenHash: string): Promise<PasswordResetTokenEntity | null>;
-  markUsed(id: string): Promise<void>;
+  markUsed(id: string): Promise<boolean>;
   invalidateAllForUser(userId: string): Promise<void>;
 }
 

@@ -30,8 +30,7 @@ export class ChangePasswordUseCase {
     }
 
     const passwordHash = await this.passwordHasher.hash(input.newPassword);
-    await this.userRepository.updatePassword(user.id, passwordHash);
-
     await this.refreshTokenRepository.revokeAllForUser(user.id);
+    await this.userRepository.updatePassword(user.id, passwordHash);
   }
 }

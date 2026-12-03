@@ -89,9 +89,10 @@ class FakePasswordResetTokenRepository implements PasswordResetTokenRepository {
     return Promise.resolve(this.tokensByHash.get(tokenHash) ?? null);
   }
 
-  markUsed(id: string): Promise<void> {
+  markUsed(id: string): Promise<boolean> {
+    const firstUse = !this.markUsedCalls.includes(id);
     this.markUsedCalls.push(id);
-    return Promise.resolve();
+    return Promise.resolve(firstUse);
   }
 
   invalidateAllForUser(): Promise<void> {
@@ -191,6 +192,21 @@ describe('ResetPasswordUseCase', () => {
       InvalidResetTokenError,
     );
     expect(userRepository.updatePasswordCalls).toHaveLength(0);
+  });
+
+  it('lets only one of two concurrent requests use the same token', async () => {
+    const stored = buildStoredToken({ tokenHash: 'hash-of-presented-token' });
+    const { useCase, userRepository } = setup(stored);
+
+    const results = await Promise.allSettled([
+      useCase.execute({ token: presentedToken, newPassword: 'first-password' }),
+      useCase.execute({ token: presentedToken, newPassword: 'second-password' }),
+    ]);
+
+    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+    const rejected = results.find((result) => result.status === 'rejected');
+    expect(rejected?.reason).toBeInstanceOf(InvalidResetTokenError);
+    expect(userRepository.updatePasswordCalls).toHaveLength(1);
   });
 
   it('rejects when the token owner no longer exists', async () => {

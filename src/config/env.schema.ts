@@ -39,6 +39,7 @@ export const envSchema = z.object({
         .map((origin) => origin.trim())
         .filter(Boolean),
     ),
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
   COOKIE_SECURE: z
     .enum(['true', 'false'])
     .default('false')

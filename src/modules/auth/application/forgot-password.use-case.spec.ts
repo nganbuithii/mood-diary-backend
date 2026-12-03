@@ -76,7 +76,7 @@ class FakePasswordResetTokenRepository implements PasswordResetTokenRepository {
     throw new Error('not used in forgot-password tests');
   }
 
-  markUsed(): Promise<void> {
+  markUsed(): Promise<boolean> {
     throw new Error('not used in forgot-password tests');
   }
 

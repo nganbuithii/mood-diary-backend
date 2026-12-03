@@ -20,7 +20,11 @@ import { AchievementsModule } from './modules/achievements/achievements.module';
       validate: validateEnv,
     }),
     ScheduleModule.forRoot(),
-    ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 60 }]),
+    ThrottlerModule.forRoot({
+      throttlers: [{ name: 'default', ttl: 60_000, limit: 60 }],
+      getTracker: (req: { user?: { sub?: string }; ip?: string }) =>
+        req.user?.sub ? `user:${req.user.sub}` : `ip:${req.ip}`,
+    }),
     PrismaModule,
     HealthModule,
     AuthModule,
