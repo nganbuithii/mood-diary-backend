@@ -21,7 +21,7 @@ Ký hiệu: `[x]` xong · `[~]` đã có code, chưa deploy · `[ ]` chưa làm.
 | 4 | Cutover: đổi `NEXT_PUBLIC_API_URL` trên Vercel sang ApiUrl | — | [ ] | Chạy hết các luồng chính trên web thật; quay lại được bằng cách trả URL về Render |
 | 5 | Cron sang **EventBridge Scheduler** (3 lịch) gọi chính Lambda API qua `POST /internal/jobs`, có retry và **DLQ là SQS** | EventBridge, SQS/DLQ, IAM role, Lambda chạy bất đồng bộ | [~] | Nhận được mail nhắc viết dù không ai mở web → **tắt Render** |
 | 6 | Bộ đếm rate limit lưu trên **DynamoDB** (TTL, atomic counter, on-demand) | DynamoDB | [ ] | Bị 429 đúng ngưỡng dù request rơi vào các Lambda instance khác nhau |
-| 7 | CI/CD: GitHub Actions + **OIDC** (stack nhỏ `infra/github-oidc.yaml`); merge vào `main` → test → deploy | IAM role, OIDC, CI/CD | [ ] | Merge một PR là tự deploy, GitHub không lưu access key nào |
+| 7 | CI/CD: GitHub Actions + **OIDC** (stack nhỏ `infra/github-oidc.yaml`); merge vào `main` → test → migrate → deploy → kiểm tra `/health` | IAM role, OIDC, CloudFormation service role, CI/CD | [~] | Merge một PR là tự deploy, GitHub không lưu access key nào |
 | 8 | Giám sát + hồ sơ CV: `Tracing: Active`, 2 alarm (lỗi 5xx, Lambda error), README có sơ đồ PNG, ảnh chụp Cost Explorer | CloudWatch, X-Ray | [ ] | Có alarm gửi mail; chi phí tháng đầu khoảng $0 |
 
 **Tuỳ chọn, chỉ làm khi cần:**
@@ -76,6 +76,7 @@ chạy tiếp. Bản chạy thật chỉ dùng phần miễn phí vĩnh viễn, 
 
 ## Nhật ký
 
+- 2026-12-03: viết bước 7: `infra/github-oidc.yaml` (OIDC provider, role deploy, role thực thi CloudFormation) và job `deploy` trong `ci.yml`. Job chỉ chạy khi có biến `AWS_DEPLOY_ROLE_ARN`.
 - 2026-12-03: thêm giai đoạn "Domain riêng + Frontend" (D1–D5), làm sau khi backend ổn định.
 - 2026-12-03: viết ADR-006, `Dockerfile.lambda`, `infra/app/`, `infra/README.md`, sơ đồ. Rút gọn lộ trình từ 14 xuống
   8 bước + lab. Chưa build image (Docker trên máy công ty không chạy) và chưa deploy.

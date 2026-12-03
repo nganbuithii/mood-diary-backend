@@ -8,7 +8,7 @@ on:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -64,3 +64,67 @@ jobs:
 
       - name: Run unit tests
         run: pnpm test
+
+  deploy:
+    needs: build-and-test
+    # Only pushes to main, and only once infra/github-oidc.yaml is deployed and the repo variable is set.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.AWS_DEPLOY_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ap-southeast-1
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.18.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Setup AWS SAM CLI
+        uses: aws-actions/setup-sam@v2
+        with:
+          use-installer: true
+
+      # Migrations run before the new code goes live, so they must stay backward compatible.
+      - name: Apply database migrations
+        run: |
+          DATABASE_URL=$(aws ssm get-parameter --name /mood-diary/database-url --query Parameter.Value --output text)
+          echo "::add-mask::$DATABASE_URL"
+          DATABASE_URL="$DATABASE_URL" pnpm exec prisma migrate deploy
+
+      - name: Build and deploy
+        working-directory: infra/app
+        run: |
+          ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+          sam build
+          sam deploy --no-confirm-changeset --no-fail-on-empty-changeset \
+            --role-arn "arn:aws:iam::${ACCOUNT_ID}:role/cfn-exec-mood-diary"
+
+      - name: Smoke test
+        run: |
+          API_URL=$(aws cloudformation describe-stacks --stack-name mood-diary \
+            --query "Stacks[0].Outputs[?OutputKey=='ApiUrl'].OutputValue" --output text)
+          curl -fsS --retry 5 --retry-delay 5 --retry-all-errors "$API_URL/health"

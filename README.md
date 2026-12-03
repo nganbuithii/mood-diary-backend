@@ -82,8 +82,8 @@ single service on Render.
 | AWS DVA-C02 domain | Applied in this project |
 |---|---|
 | Development | Lambda (container image, Web Adapter), API Gateway HTTP API, EventBridge Scheduler + SQS DLQ, DynamoDB TTL counters* |
-| Security | SSM Parameter Store for secrets, least-privilege roles, IAM-authorized internal route, GitHub OIDC (no long-lived keys)* |
-| Deployment | SAM / CloudFormation, ECR, CI/CD on merge to `main`* |
+| Security | SSM Parameter Store for secrets, least-privilege roles, IAM-authorized internal route, GitHub OIDC (no long-lived keys) |
+| Deployment | SAM / CloudFormation, ECR, CI/CD on merge to `main` (migrate → deploy → smoke test) |
 | Troubleshooting & Optimization | CloudWatch Logs retention, X-Ray and alarms*, cost-driven design (no VPC/NAT) |
 
 \* planned, tracked in [`infra/PLAN.md`](infra/PLAN.md)

@@ -42,6 +42,7 @@ infra/
 ├── app/
 │   ├── template.yaml      # SAM template (API + function + logs)
 │   └── samconfig.toml     # Region, stack name, non-secret parameters
+├── github-oidc.yaml       # One-time stack: GitHub OIDC provider + deploy and CloudFormation roles
 ├── PLAN.md                # Step-by-step migration plan and status
 ├── architecture.drawio.png # Architecture diagram (editable PNG)
 └── README.md
@@ -138,6 +139,33 @@ curl "$API_URL/health"
 Once the schedules have run successfully for a day (check the logs and that the DLQ is empty), shut down the previous
 backend. Running both in the meantime is safe because jobs are idempotent.
 
+## Continuous Deployment
+
+Every push to `main` that passes CI deploys automatically (job `deploy` in
+[`.github/workflows/ci.yml`](../.github/workflows/ci.yml)):
+
+```
+lint, migrate, build, test  →  assume AWS role via OIDC  →  prisma migrate deploy (Neon)  →  sam build && sam deploy  →  GET /health
+```
+
+| Design choice | Why |
+|---|---|
+| OIDC, no access keys | GitHub gets short-lived credentials per run; the role trusts only `refs/heads/main` of this repository |
+| Two roles | The deploy role can only drive CloudFormation, push to ECR and read the DB URL. Resources are created by `cfn-exec-mood-diary`, which may only manage IAM roles named `mood-diary-*` (neither role matches, so the pipeline cannot widen its own permissions) |
+| Migrations before deploy | New code always meets the new schema. Migrations must therefore be backward compatible (add first, remove in a later release) |
+| No cancellation on `main` | A newer push waits instead of interrupting a deploy in progress |
+
+**One-time setup** (after the first manual deploy):
+
+```bash
+aws cloudformation deploy --template-file infra/github-oidc.yaml --stack-name mood-diary-github-oidc   --capabilities CAPABILITY_NAMED_IAM --region ap-southeast-1
+aws cloudformation describe-stacks --stack-name mood-diary-github-oidc --region ap-southeast-1   --query "Stacks[0].Outputs[?OutputKey=='DeployRoleArn'].OutputValue" --output text
+```
+
+Then in GitHub: **Settings → Secrets and variables → Actions → Variables**, add `AWS_DEPLOY_ROLE_ARN` with that value.
+Until the variable exists, the deploy job is skipped and CI behaves as before. If the account already has a GitHub OIDC
+provider, delete `GitHubOidcProvider` from the template and reference the existing one.
+
 ## Operations
 
 | Task | Command |
@@ -168,8 +196,8 @@ backend. Running both in the meantime is safe because jobs are idempotent.
 | Exam domain | Applied |
 |---|---|
 | Development with AWS Services | ✅ Lambda container image, Web Adapter, memory/timeout sizing · ✅ HTTP API with throttling · ✅ EventBridge Scheduler with retries + SQS DLQ, async invocation · ⏳ DynamoDB TTL counters |
-| Security | ✅ Secrets in SSM via dynamic references · ✅ Least-privilege roles (scheduler can only invoke one function) · ✅ IAM-authorized API route · ⏳ GitHub OIDC, no long-lived keys |
-| Deployment | ✅ SAM / CloudFormation change sets, ECR · ✅ Cutover with rollback · ⏳ CI/CD on merge to `main` |
+| Security | ✅ Secrets in SSM via dynamic references · ✅ Least-privilege roles (scheduler can only invoke one function) · ✅ IAM-authorized API route · ✅ GitHub OIDC, no long-lived keys |
+| Deployment | ✅ SAM / CloudFormation change sets, ECR · ✅ Cutover with rollback · ✅ CI/CD on merge to `main` with a CloudFormation service role |
 | Troubleshooting & Optimization | ✅ Log retention · ✅ Cost-driven design (no VPC/NAT) · ⏳ X-Ray tracing, CloudWatch alarms |
 
 ## Known Limitations
