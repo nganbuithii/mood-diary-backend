@@ -1,7 +1,7 @@
 # Kế hoạch chuyển Mood Diary lên AWS
 
 Quyết định kiến trúc: `docs/architecture.md`, ADR-006. Hướng dẫn deploy: `infra/README.md`.
-Sơ đồ: `infra/architecture.drawio`. Nhãn `[Bx]` trong sơ đồ ứng với bước x dưới đây.
+Sơ đồ: `infra/architecture.drawio.png`. Nhãn `[Bx]` trong sơ đồ ứng với bước x dưới đây.
 
 ## Nguyên tắc
 

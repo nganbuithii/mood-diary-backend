@@ -8,23 +8,12 @@ deployed with **AWS SAM**.
 |---|---|
 | **Status** | Templates ready, not yet deployed. Progress: [`PLAN.md`](PLAN.md) |
 | **Design rationale** | [ADR-006](../docs/architecture.md) |
-| **Diagram** | [`architecture.drawio`](architecture.drawio) (open with draw.io or the VS Code Draw.io extension) |
+| **Diagram** | [`architecture.drawio.png`](architecture.drawio.png): a PNG with the diagram embedded, editable with the VS Code Draw.io extension |
 | **Target cost** | About $0/month on always-free tiers; budget cap $5/month |
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    FE[Vercel<br/>Next.js] -- "/api/*" --> API[API Gateway<br/>HTTP API]
-    API --> FN[Lambda: mood-diary-api<br/>NestJS + Web Adapter]
-    FN --> DB[(Neon Postgres)]
-    FN --> EXT[Cloudinary · SMTP · iTunes]
-    SSM[SSM Parameter Store] -. resolved at deploy .-> FN
-    ECR[ECR] -. image .-> FN
-    FN --> CW[CloudWatch Logs<br/>7-day retention]
-    SCH[EventBridge Scheduler<br/>3 schedules] -- "job event → POST /internal/jobs" --> FN
-    SCH -. delivery failed after retries .-> DLQ[SQS dead-letter queue]
-```
+![AWS architecture](architecture.drawio.png)
 
 | Resource | Purpose | Key settings |
 |---|---|---|
@@ -54,7 +43,7 @@ infra/
 │   ├── template.yaml      # SAM template (API + function + logs)
 │   └── samconfig.toml     # Region, stack name, non-secret parameters
 ├── PLAN.md                # Step-by-step migration plan and status
-├── architecture.drawio    # Architecture diagram
+├── architecture.drawio.png # Architecture diagram (editable PNG)
 └── README.md
 ```
 

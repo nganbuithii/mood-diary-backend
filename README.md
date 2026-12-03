@@ -58,19 +58,9 @@ Simpler ones stay flat. CQRS libraries, microservices and event buses were consi
 
 ### Deployment: AWS serverless (in progress)
 
-```mermaid
-flowchart LR
-    U[Browser] --> V[Vercel<br/>Next.js]
-    V -- "/api/*" --> G[API Gateway<br/>HTTP API]
-    G --> L[Lambda<br/>NestJS container]
-    L --> N[(Neon<br/>Postgres)]
-    L --> C[Cloudinary]
-    L --> M[SMTP]
-    S[EventBridge<br/>Scheduler] -- "jobs (retry + SQS DLQ)" --> L
-    P[SSM Parameter Store] -. secrets at deploy .-> L
-```
+![AWS architecture: Vercel, API Gateway, Lambda, Neon, EventBridge Scheduler](infra/architecture.drawio.png)
 
-Full diagram: [`infra/architecture.drawio`](infra/architecture.drawio) · Progress: [`infra/PLAN.md`](infra/PLAN.md)
+Solid lines are deployed or ready to deploy; dashed lines are planned steps · Progress: [`infra/PLAN.md`](infra/PLAN.md)
 
 ### Serverless or three-tier?
 
