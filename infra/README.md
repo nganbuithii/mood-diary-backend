@@ -1,0 +1,177 @@
+# Infrastructure — AWS Serverless
+
+Infrastructure as code for running the Mood Diary API on AWS. The whole NestJS app runs in **one Lambda function**
+(container image + [Lambda Web Adapter](https://github.com/aws/aws-lambda-web-adapter)) behind an **API Gateway HTTP API**,
+deployed with **AWS SAM**.
+
+| | |
+|---|---|
+| **Status** | Templates ready, not yet deployed. Progress: [`PLAN.md`](PLAN.md) |
+| **Design rationale** | [ADR-006](../docs/architecture.md) |
+| **Diagram** | [`architecture.drawio`](architecture.drawio) (open with draw.io or the VS Code Draw.io extension) |
+| **Target cost** | About $0/month on always-free tiers; budget cap $5/month |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    FE[Vercel<br/>Next.js] -- "/api/*" --> API[API Gateway<br/>HTTP API]
+    API --> FN[Lambda: mood-diary-api<br/>NestJS + Web Adapter]
+    FN --> DB[(Neon Postgres)]
+    FN --> EXT[Cloudinary · SMTP · iTunes]
+    SSM[SSM Parameter Store] -. resolved at deploy .-> FN
+    ECR[ECR] -. image .-> FN
+    FN --> CW[CloudWatch Logs<br/>7-day retention]
+```
+
+| Resource | Purpose | Key settings |
+|---|---|---|
+| `AWS::Serverless::HttpApi` | Public entry point, catch-all route | Stage throttling: 20 req/s, burst 50 |
+| `AWS::Serverless::Function` | Runs the unmodified `node dist/main.js` | Container image, x86_64, 1024 MB, 30 s timeout |
+| `AWS::Logs::LogGroup` | Function logs | 7-day retention |
+| ECR repository | Stores the image | Created by SAM (`resolve_image_repos`) |
+
+**Not used, by design:** VPC, NAT Gateway, ALB, RDS, WAF. Each one has an hourly or monthly cost that the app does not
+need. The database is an external Postgres with a public TLS endpoint, so the function needs no VPC.
+
+## Repository Layout
+
+```
+Dockerfile.lambda          # Multi-stage image: build with pnpm, run on node:24-slim + Web Adapter
+infra/
+├── app/
+│   ├── template.yaml      # SAM template (API + function + logs)
+│   └── samconfig.toml     # Region, stack name, non-secret parameters
+├── PLAN.md                # Step-by-step migration plan and status
+├── architecture.drawio    # Architecture diagram
+└── README.md
+```
+
+## Configuration
+
+**Template parameters** (non-secret, set in [`app/samconfig.toml`](app/samconfig.toml)):
+
+| Parameter | Example | Notes |
+|---|---|---|
+| `FrontendAppUrl` | `https://mood-diary-frontend.vercel.app` | Also used for CORS and the links in emails |
+| `MailFrom` | `Mood Diary <you@example.com>` | Must be a verified sender at your SMTP provider |
+| `SmtpHost` | `smtp-relay.brevo.com` | Default |
+| `SmtpPort` | `587` | Default. Lambda blocks only port 25 |
+
+**Secrets** (SSM Parameter Store, `String` type, standard tier, free). They are referenced with
+`{{resolve:ssm:...}}` and never stored in git or in `samconfig.toml`:
+
+| Parameter | Value |
+|---|---|
+| `/mood-diary/database-url` | Postgres connection string |
+| `/mood-diary/jwt-access-secret` | 32+ random characters |
+| `/mood-diary/smtp-user`, `/mood-diary/smtp-password` | SMTP credentials |
+| `/mood-diary/cloudinary-cloud-name`, `/mood-diary/cloudinary-api-key`, `/mood-diary/cloudinary-api-secret` | Cloudinary credentials |
+
+Fixed in the template: `SCHEDULER_ENABLED=false` (Lambda freezes between invocations), `COOKIE_SECURE=true`,
+`TRUST_PROXY_HOPS=2` (Vercel → API Gateway).
+
+## Deployment
+
+### Prerequisites
+
+- AWS CLI v2 signed in as a non-root user (`aws sts get-caller-identity`)
+- AWS SAM CLI
+- Docker Desktop running
+- An AWS Budgets alert configured (recommended: actual > $1, forecast > $4)
+
+### 1. Prepare the database
+
+```bash
+DATABASE_URL="<postgres-url>" pnpm exec prisma migrate deploy
+```
+
+Migrations run from your machine or from CI, never inside Lambda.
+
+### 2. Store secrets
+
+```bash
+for name in database-url jwt-access-secret smtp-user smtp-password \
+            cloudinary-cloud-name cloudinary-api-key cloudinary-api-secret; do
+  read -rsp "$name: " value; echo
+  aws ssm put-parameter --region ap-southeast-1 --type String --overwrite \
+    --name "/mood-diary/$name" --value "$value"
+done
+```
+
+`read -s` keeps values off the screen and out of shell history.
+
+### 3. (Optional) Run the image locally
+
+```bash
+docker build -f Dockerfile.lambda -t mood-diary-api:local .
+docker run --rm -p 8080:8080 --env-file .env -e NODE_ENV=development -e PORT=8080 \
+  -e DATABASE_URL="<url-reachable-from-the-container>" mood-diary-api:local
+curl http://localhost:8080/health
+```
+
+Outside Lambda the adapter stays idle and the app runs as a plain HTTP server.
+
+### 4. Build and deploy
+
+```bash
+cd infra/app
+sam build
+sam deploy          # review the change set, then confirm
+```
+
+### 5. Verify
+
+```bash
+API_URL=$(aws cloudformation describe-stacks --stack-name mood-diary --region ap-southeast-1 \
+  --query "Stacks[0].Outputs[?OutputKey=='ApiUrl'].OutputValue" --output text)
+curl "$API_URL/health"
+```
+
+### 6. Cutover and rollback
+
+| Action | How |
+|---|---|
+| Cutover | On Vercel, set `NEXT_PUBLIC_API_URL=$API_URL` and redeploy the frontend |
+| Rollback | Point `NEXT_PUBLIC_API_URL` back to the previous backend and redeploy |
+
+Keep the previous backend running until scheduled jobs are moved to EventBridge (step 5 in [`PLAN.md`](PLAN.md)).
+
+## Operations
+
+| Task | Command |
+|---|---|
+| Tail logs | `sam logs --stack-name mood-diary --name ApiFunction --tail` |
+| Deploy a code change | `sam build && sam deploy` |
+| Rotate a secret | Update the SSM parameter, then `sam deploy` (secrets are resolved at deploy time) |
+| Tear down | `sam delete --stack-name mood-diary` (SSM parameters are kept; delete them separately) |
+
+## Cost
+
+| Service | Free allowance | Expected usage |
+|---|---|---|
+| Lambda | 1M requests + 400k GB-s per month, always free | Well below |
+| API Gateway HTTP API | 1M calls/month in the first 12 months, then $1 per million | Cents at most |
+| CloudWatch Logs | 5 GB ingestion/month | Well below with 7-day retention |
+| ECR | 500 MB/month in the first 12 months | One image of a few hundred MB; cents after that |
+| SSM Parameter Store | Standard parameters are free | 7 parameters |
+
+## AWS Developer Associate (DVA-C02) Coverage
+
+✅ in this template · ⏳ planned in [`PLAN.md`](PLAN.md)
+
+| Exam domain | Applied |
+|---|---|
+| Development with AWS Services | ✅ Lambda container image, Web Adapter, memory/timeout sizing · ✅ HTTP API with throttling · ⏳ EventBridge Scheduler + SQS DLQ · ⏳ DynamoDB TTL counters |
+| Security | ✅ Secrets in SSM via dynamic references · ✅ Least-privilege execution role · ⏳ GitHub OIDC, no long-lived keys |
+| Deployment | ✅ SAM / CloudFormation change sets, ECR · ✅ Cutover with rollback · ⏳ CI/CD on merge to `main` |
+| Troubleshooting & Optimization | ✅ Log retention · ✅ Cost-driven design (no VPC/NAT) · ⏳ X-Ray tracing, CloudWatch alarms |
+
+## Known Limitations
+
+Tracked with their fixes in [ADR-006](../docs/architecture.md) and [`PLAN.md`](PLAN.md):
+
+- Scheduled jobs do not run on Lambda yet; they move to EventBridge Scheduler.
+- The rate-limit counter is per Lambda instance; it moves to DynamoDB.
+- Request payloads are capped at about 6 MB by Lambda; large photo uploads move to direct browser-to-Cloudinary uploads.
+- Secrets resolved at deploy time are visible in the function configuration; upgrade to `SecureString` read at runtime if needed.

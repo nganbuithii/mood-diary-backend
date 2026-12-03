@@ -19,7 +19,7 @@ import { AchievementsModule } from './modules/achievements/achievements.module';
       isGlobal: true,
       validate: validateEnv,
     }),
-    ScheduleModule.forRoot(),
+    ScheduleModule.forRoot({ cronJobs: process.env.SCHEDULER_ENABLED !== 'false' }),
     ThrottlerModule.forRoot({
       throttlers: [{ name: 'default', ttl: 60_000, limit: 60 }],
       getTracker: (req: { user?: { sub?: string }; ip?: string }) =>

@@ -379,3 +379,46 @@ lại sau khi nghỉ) và huy hiệu tháng (đủ 10 trang trong tháng). Nguy�
 - Mỗi lần mở trang đọc mọi entry của user (như streak). Đủ cho quy mô hiện tại; khi lớn hơn có
   thể chuyển phần đếm sang `count`/`groupBy`.
 - Chưa đưa thành tích vào file export của tài khoản.
+
+### ADR-006 — Chạy trên AWS serverless, giữ Postgres (2026-12-03)
+
+**Bối cảnh:** backend đang chạy trên Render free. Server ngủ khi không có người dùng (FE phải chờ tới
+90 giây để đánh thức), cron trong process bị lỡ lượt (ADR-002, ADR-004). Mục tiêu phụ: thực hành
+AWS (DVA-C02, SAA) trên app thật với chi phí gần $0.
+
+**Đã cân nhắc:**
+
+| Phương án | Chi phí/tháng | Sửa code | Lý do không chọn / chọn |
+|---|---|---|---|
+| 3-tier: ALB + ASG EC2 + RDS | khoảng $60+ (ALB, NAT, RDS chạy theo giờ) | Gần như không | Quá đắt cho project cá nhân. Giữ làm lab SAA, dựng rồi xoá (`infra/lab-3tier/`) |
+| Serverless hoàn toàn: Lambda theo từng route + DynamoDB | khoảng $0 | Viết lại tầng dữ liệu | Mất unique constraint, `groupBy`, CAS trên token mà schema đang dựa vào |
+| **Lambda chạy cả NestJS + Postgres bên ngoài** | khoảng $0 | Ít | **Chọn** |
+
+**Quyết định:**
+
+- Cả app NestJS chạy trong **một** Lambda (container image) qua **AWS Lambda Web Adapter**:
+  `node dist/main.js` chạy nguyên như cũ, không thêm dependency, không cần handler riêng. Tách thành
+  nhiều Lambda theo route không mang lại gì cho monolith (ADR §2).
+- **HTTP API** (rẻ hơn REST API, đủ tính năng) có throttling ở stage để chặn chi phí khi bị spam.
+- **Postgres giữ nguyên** (Neon free, endpoint public), nên Lambda **không vào VPC**: không cần NAT
+  Gateway (khoảng $32/tháng), gọi được iTunes/Cloudinary/SMTP trực tiếp.
+- Container image thay vì file zip: build Prisma engine và argon2 (native) trên cùng Debian với lúc
+  chạy, không phụ thuộc pnpm hay hệ điều hành của máy build, và dùng lại được cho lab 3-tier.
+- Secret nằm trong **SSM Parameter Store** (`/mood-diary/*`, gói standard miễn phí), template
+  resolve lúc deploy. Không dùng Secrets Manager ($0.40/secret/tháng) vì chưa cần xoay vòng secret tự động.
+- Cron trong process tắt trên Lambda (`SCHEDULER_ENABLED=false`), vì Lambda bị đóng băng giữa các
+  request; các job sẽ do EventBridge Scheduler gọi.
+
+**Hệ quả / còn mở** (theo thứ tự sẽ làm):
+
+1. Cron chưa chạy trên Lambda → EventBridge Scheduler gọi các use case hiện có. Tới lúc đó Render
+   vẫn giữ để chạy cron.
+2. Throttler lưu đếm trong bộ nhớ, mỗi Lambda instance một bộ đếm riêng → chuyển storage sang
+   DynamoDB (TTL).
+3. Payload Lambda tối đa khoảng 6MB → trình duyệt upload ảnh thẳng lên Cloudinary bằng chữ ký từ backend.
+4. Kết nối DB: mỗi Lambda instance giữ một connection. Nếu Neon báo hết connection, đặt
+   `connection_limit=1` trong `DATABASE_URL` hoặc dùng pooled endpoint của Neon.
+5. Secret resolve lúc deploy nằm trong env của Lambda; nâng lên `SecureString` + đọc lúc runtime khi cần.
+
+**Xem xét lại khi:** lưu lượng đủ lớn để Lambda đắt hơn một instance chạy liên tục, hoặc cần kết
+nối DB lâu dài (WebSocket, transaction dài).

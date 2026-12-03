@@ -1,0 +1,74 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Mood Diary API - NestJS on Lambda (Web Adapter) behind an HTTP API
+
+Parameters:
+  FrontendAppUrl:
+    Type: String
+    Description: Deployed frontend origin, no trailing slash
+  MailFrom:
+    Type: String
+  SmtpHost:
+    Type: String
+    Default: smtp-relay.brevo.com
+  SmtpPort:
+    Type: Number
+    Default: 587
+
+Resources:
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 50
+        ThrottlingRateLimit: 20
+
+  ApiLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/lambda/mood-diary-api
+      RetentionInDays: 7
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: mood-diary-api
+      PackageType: Image
+      Architectures: [x86_64]
+      MemorySize: 1024
+      Timeout: 30
+      LoggingConfig:
+        LogGroup: !Ref ApiLogGroup
+      Environment:
+        Variables:
+          SCHEDULER_ENABLED: 'false'
+          COOKIE_SECURE: 'true'
+          TRUST_PROXY_HOPS: '2'
+          CORS_ORIGINS: !Ref FrontendAppUrl
+          FRONTEND_APP_URL: !Ref FrontendAppUrl
+          FRONTEND_RESET_PASSWORD_URL: !Sub ${FrontendAppUrl}/reset-password
+          FRONTEND_LETTERS_URL: !Sub ${FrontendAppUrl}/letters
+          SMTP_HOST: !Ref SmtpHost
+          SMTP_PORT: !Ref SmtpPort
+          MAIL_FROM: !Ref MailFrom
+          DATABASE_URL: '{{resolve:ssm:/mood-diary/database-url}}'
+          JWT_ACCESS_SECRET: '{{resolve:ssm:/mood-diary/jwt-access-secret}}'
+          SMTP_USER: '{{resolve:ssm:/mood-diary/smtp-user}}'
+          SMTP_PASSWORD: '{{resolve:ssm:/mood-diary/smtp-password}}'
+          CLOUDINARY_CLOUD_NAME: '{{resolve:ssm:/mood-diary/cloudinary-cloud-name}}'
+          CLOUDINARY_API_KEY: '{{resolve:ssm:/mood-diary/cloudinary-api-key}}'
+          CLOUDINARY_API_SECRET: '{{resolve:ssm:/mood-diary/cloudinary-api-secret}}'
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+    Metadata:
+      Dockerfile: Dockerfile.lambda
+      DockerContext: ../..
+      DockerTag: latest
+
+Outputs:
+  ApiUrl:
+    Description: Point the frontend's NEXT_PUBLIC_API_URL here
+    Value: !Sub https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com

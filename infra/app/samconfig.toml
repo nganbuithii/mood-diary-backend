@@ -1,0 +1,15 @@
+version = 0.1
+
+[default.global.parameters]
+stack_name = "mood-diary"
+
+[default.build.parameters]
+cached = true
+
+[default.deploy.parameters]
+region = "ap-southeast-1"
+capabilities = "CAPABILITY_IAM"
+resolve_image_repos = true
+confirm_changeset = true
+tags = "Project=\"mood-diary\""
+parameter_overrides = "FrontendAppUrl=\"https://mood-diary-frontend.vercel.app\" MailFrom=\"Mood Diary <change-me@example.com>\""
