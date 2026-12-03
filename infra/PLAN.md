@@ -19,7 +19,7 @@ Ký hiệu: `[x]` xong · `[~]` đã có code, chưa deploy · `[ ]` chưa làm.
 | 2 | Chuyển DB sang Neon (Singapore), `prisma migrate deploy`, đổi `DATABASE_URL` trên Render | — | [ ] | Web chạy bình thường trên Render với DB Neon |
 | 3 | Build image + `sam deploy` (code đã có: `Dockerfile.lambda`, `infra/app/`) | Lambda, ECR, API Gateway, SAM/CloudFormation, SSM | [~] | `<ApiUrl>/health` trả 200 |
 | 4 | Cutover: đổi `NEXT_PUBLIC_API_URL` trên Vercel sang ApiUrl | — | [ ] | Chạy hết các luồng chính trên web thật; quay lại được bằng cách trả URL về Render |
-| 5 | Cron sang **EventBridge Scheduler** (3 lịch), có retry và **DLQ là SQS** | EventBridge, SQS/DLQ, Lambda chạy bất đồng bộ | [ ] | Nhận được mail nhắc viết dù không ai mở web → **tắt Render** |
+| 5 | Cron sang **EventBridge Scheduler** (3 lịch) gọi chính Lambda API qua `POST /internal/jobs`, có retry và **DLQ là SQS** | EventBridge, SQS/DLQ, IAM role, Lambda chạy bất đồng bộ | [~] | Nhận được mail nhắc viết dù không ai mở web → **tắt Render** |
 | 6 | Bộ đếm rate limit lưu trên **DynamoDB** (TTL, atomic counter, on-demand) | DynamoDB | [ ] | Bị 429 đúng ngưỡng dù request rơi vào các Lambda instance khác nhau |
 | 7 | CI/CD: GitHub Actions + **OIDC** (stack nhỏ `infra/github-oidc.yaml`); merge vào `main` → test → deploy | IAM role, OIDC, CI/CD | [ ] | Merge một PR là tự deploy, GitHub không lưu access key nào |
 | 8 | Giám sát + hồ sơ CV: `Tracing: Active`, 2 alarm (lỗi 5xx, Lambda error), README có sơ đồ PNG, ảnh chụp Cost Explorer | CloudWatch, X-Ray | [ ] | Có alarm gửi mail; chi phí tháng đầu khoảng $0 |
@@ -55,3 +55,5 @@ chạy tiếp. Bản chạy thật chỉ dùng phần miễn phí vĩnh viễn, 
 
 - 2026-12-03: viết ADR-006, `Dockerfile.lambda`, `infra/app/`, `infra/README.md`, sơ đồ. Rút gọn lộ trình từ 14 xuống
   8 bước + lab. Chưa build image (Docker trên máy công ty không chạy) và chưa deploy.
+- 2026-12-03: viết bước 5: `JobsModule` (`POST /internal/jobs`), 3 `AWS::Scheduler::Schedule`, SQS DLQ, IAM role.
+  Khi deploy, kiểm tra log có dòng "Daily reminders" sau mốc giờ chẵn và DLQ trống.

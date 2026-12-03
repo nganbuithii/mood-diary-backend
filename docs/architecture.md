@@ -407,12 +407,16 @@ AWS (DVA-C02, SAA) trên app thật với chi phí gần $0.
 - Secret nằm trong **SSM Parameter Store** (`/mood-diary/*`, gói standard miễn phí), template
   resolve lúc deploy. Không dùng Secrets Manager ($0.40/secret/tháng) vì chưa cần xoay vòng secret tự động.
 - Cron trong process tắt trên Lambda (`SCHEDULER_ENABLED=false`), vì Lambda bị đóng băng giữa các
-  request; các job sẽ do EventBridge Scheduler gọi.
+  request. EventBridge Scheduler gọi **chính function API** với `{"job": ...}`; Lambda Web Adapter
+  chuyển sự kiện thành `POST /internal/jobs`, `JobsController` chạy đúng scheduler class có sẵn.
+  Không tách Lambda riêng cho job vì phải đổi base image và viết handler mới mà không được thêm gì.
+  Route được chặn 2 lớp: API Gateway yêu cầu IAM, controller từ chối request có context của API Gateway.
+  Retry 2 lần, giao lỗi vào SQS DLQ. Job vốn idempotent nên chạy trùng với cron Render lúc chuyển giao vẫn an toàn.
 
 **Hệ quả / còn mở** (theo thứ tự sẽ làm):
 
-1. Cron chưa chạy trên Lambda → EventBridge Scheduler gọi các use case hiện có. Tới lúc đó Render
-   vẫn giữ để chạy cron.
+1. Job lỗi bên trong app chỉ được ghi log (lần chạy kế tiếp sẽ thử lại); DLQ chỉ bắt lỗi giao
+   sự kiện. Cần alarm trên log lỗi (bước 8).
 2. Throttler lưu đếm trong bộ nhớ, mỗi Lambda instance một bộ đếm riêng → chuyển storage sang
    DynamoDB (TTL).
 3. Payload Lambda tối đa khoảng 6MB → trình duyệt upload ảnh thẳng lên Cloudinary bằng chữ ký từ backend.

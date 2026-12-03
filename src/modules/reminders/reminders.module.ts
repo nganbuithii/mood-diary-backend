@@ -17,5 +17,6 @@ import { RemindersController } from './presentation/reminders.controller';
     SendDailyRemindersScheduler,
     { provide: REMINDER_REPOSITORY, useClass: PrismaReminderRepository },
   ],
+  exports: [SendDailyRemindersScheduler],
 })
 export class RemindersModule {}

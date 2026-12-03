@@ -22,6 +22,8 @@ Resources:
       DefaultRouteSettings:
         ThrottlingBurstLimit: 50
         ThrottlingRateLimit: 20
+      Auth:
+        EnableIamAuthorizer: true
 
   ApiLogGroup:
     Type: AWS::Logs::LogGroup
@@ -42,6 +44,7 @@ Resources:
       Environment:
         Variables:
           SCHEDULER_ENABLED: 'false'
+          AWS_LWA_PASS_THROUGH_PATH: /internal/jobs
           COOKIE_SECURE: 'true'
           TRUST_PROXY_HOPS: '2'
           CORS_ORIGINS: !Ref FrontendAppUrl
@@ -63,10 +66,97 @@ Resources:
           Type: HttpApi
           Properties:
             ApiId: !Ref HttpApi
+        BlockJobsFromInternet:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /internal/jobs
+            Method: ANY
+            Auth:
+              Authorizer: AWS_IAM
     Metadata:
       Dockerfile: Dockerfile.lambda
       DockerContext: ../..
       DockerTag: latest
+
+  JobsDeadLetterQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: mood-diary-jobs-dlq
+      MessageRetentionPeriod: 1209600
+
+  SchedulerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: scheduler.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+      Policies:
+        - PolicyName: invoke-api-and-dead-letter
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !GetAtt ApiFunction.Arn
+              - Effect: Allow
+                Action: sqs:SendMessage
+                Resource: !GetAtt JobsDeadLetterQueue.Arn
+
+  SendDailyRemindersSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: mood-diary-send-daily-reminders
+      ScheduleExpression: cron(0 * * * ? *)
+      FlexibleTimeWindow:
+        Mode: 'OFF'
+      Target:
+        Arn: !GetAtt ApiFunction.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: '{"job":"send-daily-reminders"}'
+        RetryPolicy:
+          MaximumRetryAttempts: 2
+        DeadLetterConfig:
+          Arn: !GetAtt JobsDeadLetterQueue.Arn
+
+  SendLetterEmailsSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: mood-diary-send-letter-ready-emails
+      ScheduleExpression: cron(5 * * * ? *)
+      FlexibleTimeWindow:
+        Mode: 'OFF'
+      Target:
+        Arn: !GetAtt ApiFunction.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: '{"job":"send-letter-ready-emails"}'
+        RetryPolicy:
+          MaximumRetryAttempts: 2
+        DeadLetterConfig:
+          Arn: !GetAtt JobsDeadLetterQueue.Arn
+
+  PurgeDeletedEntriesSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: mood-diary-purge-deleted-diary-entries
+      ScheduleExpression: cron(0 3 * * ? *)
+      FlexibleTimeWindow:
+        Mode: 'OFF'
+      Target:
+        Arn: !GetAtt ApiFunction.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: '{"job":"purge-deleted-diary-entries"}'
+        RetryPolicy:
+          MaximumRetryAttempts: 2
+        DeadLetterConfig:
+          Arn: !GetAtt JobsDeadLetterQueue.Arn
 
 Outputs:
   ApiUrl:

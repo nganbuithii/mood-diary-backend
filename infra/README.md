@@ -22,14 +22,25 @@ flowchart LR
     SSM[SSM Parameter Store] -. resolved at deploy .-> FN
     ECR[ECR] -. image .-> FN
     FN --> CW[CloudWatch Logs<br/>7-day retention]
+    SCH[EventBridge Scheduler<br/>3 schedules] -- "job event → POST /internal/jobs" --> FN
+    SCH -. delivery failed after retries .-> DLQ[SQS dead-letter queue]
 ```
 
 | Resource | Purpose | Key settings |
 |---|---|---|
-| `AWS::Serverless::HttpApi` | Public entry point, catch-all route | Stage throttling: 20 req/s, burst 50 |
+| `AWS::Serverless::HttpApi` | Public entry point, catch-all route | Stage throttling: 20 req/s, burst 50; `/internal/jobs` requires IAM |
 | `AWS::Serverless::Function` | Runs the unmodified `node dist/main.js` | Container image, x86_64, 1024 MB, 30 s timeout |
 | `AWS::Logs::LogGroup` | Function logs | 7-day retention |
+| `AWS::Scheduler::Schedule` ×3 | Daily reminders (hourly :00), letter emails (hourly :05), purge (03:00 UTC) | 2 retries, then dead-letter queue |
+| `AWS::SQS::Queue` | Dead-letter queue for schedule deliveries that keep failing | 14-day retention |
+| `AWS::IAM::Role` | Lets the scheduler invoke the function and write to the DLQ only | Trust limited to this account |
 | ECR repository | Stores the image | Created by SAM (`resolve_image_repos`) |
+
+**How scheduled jobs reach the app.** The scheduler invokes the same function with `{"job": "<name>"}`. Lambda Web
+Adapter turns any non-HTTP event into `POST /internal/jobs`, and [`JobsController`](../src/jobs/jobs.controller.ts)
+runs the existing scheduler class for that job. The route is closed to the internet twice: API Gateway requires IAM
+on `/internal/jobs`, and the controller rejects any request carrying API Gateway's request context. Jobs are
+idempotent (claim-then-send), so a retry or overlap with the old cron never sends an email twice.
 
 **Not used, by design:** VPC, NAT Gateway, ALB, RDS, WAF. Each one has an hourly or monthly cost that the app does not
 need. The database is an external Postgres with a public TLS endpoint, so the function needs no VPC.
@@ -68,8 +79,8 @@ infra/
 | `/mood-diary/smtp-user`, `/mood-diary/smtp-password` | SMTP credentials |
 | `/mood-diary/cloudinary-cloud-name`, `/mood-diary/cloudinary-api-key`, `/mood-diary/cloudinary-api-secret` | Cloudinary credentials |
 
-Fixed in the template: `SCHEDULER_ENABLED=false` (Lambda freezes between invocations), `COOKIE_SECURE=true`,
-`TRUST_PROXY_HOPS=2` (Vercel → API Gateway).
+Fixed in the template: `SCHEDULER_ENABLED=false` (no in-process cron; also enables `/internal/jobs`),
+`AWS_LWA_PASS_THROUGH_PATH=/internal/jobs`, `COOKIE_SECURE=true`, `TRUST_PROXY_HOPS=2` (Vercel → API Gateway).
 
 ## Deployment
 
@@ -135,7 +146,8 @@ curl "$API_URL/health"
 | Cutover | On Vercel, set `NEXT_PUBLIC_API_URL=$API_URL` and redeploy the frontend |
 | Rollback | Point `NEXT_PUBLIC_API_URL` back to the previous backend and redeploy |
 
-Keep the previous backend running until scheduled jobs are moved to EventBridge (step 5 in [`PLAN.md`](PLAN.md)).
+Once the schedules have run successfully for a day (check the logs and that the DLQ is empty), shut down the previous
+backend. Running both in the meantime is safe because jobs are idempotent.
 
 ## Operations
 
@@ -143,6 +155,8 @@ Keep the previous backend running until scheduled jobs are moved to EventBridge 
 |---|---|
 | Tail logs | `sam logs --stack-name mood-diary --name ApiFunction --tail` |
 | Deploy a code change | `sam build && sam deploy` |
+| Run a job now | `aws lambda invoke --function-name mood-diary-api --invocation-type Event --cli-binary-format raw-in-base64-out --payload '{"job":"send-daily-reminders"}' /dev/null` |
+| Check failed deliveries | `aws sqs get-queue-attributes --queue-url $(aws sqs get-queue-url --queue-name mood-diary-jobs-dlq --query QueueUrl --output text) --attribute-names ApproximateNumberOfMessages` |
 | Rotate a secret | Update the SSM parameter, then `sam deploy` (secrets are resolved at deploy time) |
 | Tear down | `sam delete --stack-name mood-diary` (SSM parameters are kept; delete them separately) |
 
@@ -155,6 +169,8 @@ Keep the previous backend running until scheduled jobs are moved to EventBridge 
 | CloudWatch Logs | 5 GB ingestion/month | Well below with 7-day retention |
 | ECR | 500 MB/month in the first 12 months | One image of a few hundred MB; cents after that |
 | SSM Parameter Store | Standard parameters are free | 7 parameters |
+| EventBridge Scheduler | 14M invocations/month | About 1,500 |
+| SQS | 1M requests/month, always free | Near zero (DLQ only) |
 
 ## AWS Developer Associate (DVA-C02) Coverage
 
@@ -162,8 +178,8 @@ Keep the previous backend running until scheduled jobs are moved to EventBridge 
 
 | Exam domain | Applied |
 |---|---|
-| Development with AWS Services | ✅ Lambda container image, Web Adapter, memory/timeout sizing · ✅ HTTP API with throttling · ⏳ EventBridge Scheduler + SQS DLQ · ⏳ DynamoDB TTL counters |
-| Security | ✅ Secrets in SSM via dynamic references · ✅ Least-privilege execution role · ⏳ GitHub OIDC, no long-lived keys |
+| Development with AWS Services | ✅ Lambda container image, Web Adapter, memory/timeout sizing · ✅ HTTP API with throttling · ✅ EventBridge Scheduler with retries + SQS DLQ, async invocation · ⏳ DynamoDB TTL counters |
+| Security | ✅ Secrets in SSM via dynamic references · ✅ Least-privilege roles (scheduler can only invoke one function) · ✅ IAM-authorized API route · ⏳ GitHub OIDC, no long-lived keys |
 | Deployment | ✅ SAM / CloudFormation change sets, ECR · ✅ Cutover with rollback · ⏳ CI/CD on merge to `main` |
 | Troubleshooting & Optimization | ✅ Log retention · ✅ Cost-driven design (no VPC/NAT) · ⏳ X-Ray tracing, CloudWatch alarms |
 
@@ -171,7 +187,9 @@ Keep the previous backend running until scheduled jobs are moved to EventBridge 
 
 Tracked with their fixes in [ADR-006](../docs/architecture.md) and [`PLAN.md`](PLAN.md):
 
-- Scheduled jobs do not run on Lambda yet; they move to EventBridge Scheduler.
+- A job that fails inside the app is logged, not retried by Lambda (the next scheduled run retries it); the DLQ only
+  catches deliveries the scheduler could not make. A CloudWatch alarm on errors comes in step 8.
+- Jobs share the API function's 30 s timeout, which is ample at the current scale.
 - The rate-limit counter is per Lambda instance; it moves to DynamoDB.
 - Request payloads are capped at about 6 MB by Lambda; large photo uploads move to direct browser-to-Cloudinary uploads.
 - Secrets resolved at deploy time are visible in the function configuration; upgrade to `SecureString` read at runtime if needed.

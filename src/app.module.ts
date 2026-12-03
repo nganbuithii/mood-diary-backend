@@ -12,6 +12,9 @@ import { LettersModule } from './modules/letters/letters.module';
 import { SongsModule } from './modules/songs/songs.module';
 import { RemindersModule } from './modules/reminders/reminders.module';
 import { AchievementsModule } from './modules/achievements/achievements.module';
+import { JobsModule } from './jobs/jobs.module';
+
+const schedulerEnabled = process.env.SCHEDULER_ENABLED !== 'false';
 
 @Module({
   imports: [
@@ -19,7 +22,7 @@ import { AchievementsModule } from './modules/achievements/achievements.module';
       isGlobal: true,
       validate: validateEnv,
     }),
-    ScheduleModule.forRoot({ cronJobs: process.env.SCHEDULER_ENABLED !== 'false' }),
+    ScheduleModule.forRoot({ cronJobs: schedulerEnabled }),
     ThrottlerModule.forRoot({
       throttlers: [{ name: 'default', ttl: 60_000, limit: 60 }],
       getTracker: (req: { user?: { sub?: string }; ip?: string }) =>
@@ -34,6 +37,7 @@ import { AchievementsModule } from './modules/achievements/achievements.module';
     SongsModule,
     RemindersModule,
     AchievementsModule,
+    ...(schedulerEnabled ? [] : [JobsModule]),
   ],
 })
 export class AppModule {}

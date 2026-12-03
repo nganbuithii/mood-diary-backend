@@ -25,5 +25,6 @@ import { LettersController } from './presentation/letters.controller';
     ThrottlerGuard,
     { provide: FUTURE_LETTER_REPOSITORY, useClass: PrismaFutureLetterRepository },
   ],
+  exports: [SendLetterEmailsScheduler],
 })
 export class LettersModule {}

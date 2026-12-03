@@ -32,5 +32,6 @@ import { DiariesController } from './presentation/diaries.controller';
     { provide: DIARY_ENTRY_REPOSITORY, useClass: PrismaDiaryEntryRepository },
     { provide: DIARY_PHOTO_STORAGE, useClass: CloudinaryDiaryPhotoStorage },
   ],
+  exports: [PurgeDeletedEntriesScheduler],
 })
 export class DiariesModule {}

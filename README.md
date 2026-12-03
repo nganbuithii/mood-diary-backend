@@ -66,7 +66,7 @@ flowchart LR
     L --> N[(Neon<br/>Postgres)]
     L --> C[Cloudinary]
     L --> M[SMTP]
-    S[EventBridge<br/>Scheduler] -. planned .-> L
+    S[EventBridge<br/>Scheduler] -- "jobs (retry + SQS DLQ)" --> L
     P[SSM Parameter Store] -. secrets at deploy .-> L
 ```
 
@@ -91,8 +91,8 @@ single service on Render.
 
 | AWS DVA-C02 domain | Applied in this project |
 |---|---|
-| Development | Lambda (container image, Web Adapter), API Gateway HTTP API, EventBridge Scheduler + SQS DLQ*, DynamoDB TTL counters* |
-| Security | SSM Parameter Store for secrets, least-privilege execution role, GitHub OIDC (no long-lived keys)* |
+| Development | Lambda (container image, Web Adapter), API Gateway HTTP API, EventBridge Scheduler + SQS DLQ, DynamoDB TTL counters* |
+| Security | SSM Parameter Store for secrets, least-privilege roles, IAM-authorized internal route, GitHub OIDC (no long-lived keys)* |
 | Deployment | SAM / CloudFormation, ECR, CI/CD on merge to `main`* |
 | Troubleshooting & Optimization | CloudWatch Logs retention, X-Ray and alarms*, cost-driven design (no VPC/NAT) |
 
@@ -106,7 +106,7 @@ single service on Render.
 | **Data** | PostgreSQL 16, Prisma 6 |
 | **Auth & security** | argon2, JWT in httpOnly cookies, `@nestjs/throttler`, Zod-validated env |
 | **Integrations** | Cloudinary (images), Nodemailer/SMTP (email), iTunes Search API (songs) |
-| **Jobs** | `@nestjs/schedule` (moving to EventBridge Scheduler on AWS) |
+| **Jobs** | `@nestjs/schedule` locally; EventBridge Scheduler on AWS |
 | **Quality** | Jest, ESLint (flat config), Prettier, GitHub Actions |
 | **Infra** | Docker, AWS SAM, Lambda Web Adapter |
 
