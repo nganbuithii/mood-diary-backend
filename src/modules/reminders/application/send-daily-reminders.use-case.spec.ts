@@ -90,6 +90,14 @@ class FakeMailSender implements MailSender {
     this.sent.push(input);
     return Promise.resolve();
   }
+
+  sendLetterNoticeEmail(): Promise<void> {
+    throw new Error('not used in reminder tests');
+  }
+
+  sendSharedLetterArrivedEmail(): Promise<void> {
+    throw new Error('not used in reminder tests');
+  }
 }
 
 function setup(recipients: ReminderRecipient[]) {

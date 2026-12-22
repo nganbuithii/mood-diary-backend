@@ -14,6 +14,22 @@ const HOUR_MS = 60 * 60 * 1000;
 export const MIN_DELIVERY_DELAY_MS = 6 * HOUR_MS;
 export const MAX_DELIVERY_DELAY_MS = (10 * 366 + 2) * 24 * HOUR_MS;
 
+/** Shared by letters to yourself and letters to someone else. Returns the trimmed body. */
+export function validateLetter(rawBody: string, deliverAt: Date, now: Date): string {
+  const body = rawBody.trim();
+  if (!body) throw new InvalidLetterError('A letter needs a few words');
+  if (body.length > MAX_LETTER_LENGTH) {
+    throw new InvalidLetterError(`A letter can be up to ${MAX_LETTER_LENGTH} characters`);
+  }
+
+  const delay = deliverAt.getTime() - now.getTime();
+  if (Number.isNaN(delay) || delay < MIN_DELIVERY_DELAY_MS) {
+    throw new InvalidLetterError('Pick a delivery day from tomorrow on');
+  }
+  if (delay > MAX_DELIVERY_DELAY_MS) throw new InvalidLetterError('A letter can wait up to 10 years');
+  return body;
+}
+
 export interface CreateLetterInput {
   userId: string;
   body: string;
@@ -28,17 +44,7 @@ export class CreateLetterUseCase {
   ) {}
 
   async execute(input: CreateLetterInput, now: Date = new Date()): Promise<FutureLetterEntity> {
-    const body = input.body.trim();
-    if (!body) throw new InvalidLetterError('A letter needs a few words');
-    if (body.length > MAX_LETTER_LENGTH) {
-      throw new InvalidLetterError(`A letter can be up to ${MAX_LETTER_LENGTH} characters`);
-    }
-
-    const delay = input.deliverAt.getTime() - now.getTime();
-    if (Number.isNaN(delay) || delay < MIN_DELIVERY_DELAY_MS) {
-      throw new InvalidLetterError('Pick a delivery day from tomorrow on');
-    }
-    if (delay > MAX_DELIVERY_DELAY_MS) throw new InvalidLetterError('A letter can wait up to 10 years');
+    const body = validateLetter(input.body, input.deliverAt, now);
 
     const sealed = await this.letterRepository.countSealedByUser(input.userId, now);
     if (sealed >= MAX_SEALED_LETTERS) throw new LetterLimitReachedError(MAX_SEALED_LETTERS);

@@ -16,10 +16,28 @@ export interface SendDailyReminderEmailInput {
   settingsLink: string;
 }
 
+interface SharedLetterEmailInput {
+  to: string;
+  senderName: string;
+  recipientName: string | null;
+  openLink: string;
+  stopLink: string;
+}
+
+export interface SendLetterNoticeEmailInput extends SharedLetterEmailInput {
+  opensIn: string;
+}
+
+export interface SendSharedLetterArrivedEmailInput extends SharedLetterEmailInput {
+  sealedAgo: string;
+}
+
 export interface MailSender {
   sendPasswordResetEmail(input: SendPasswordResetEmailInput): Promise<void>;
   sendLetterReadyEmail(input: SendLetterReadyEmailInput): Promise<void>;
   sendDailyReminderEmail(input: SendDailyReminderEmailInput): Promise<void>;
+  sendLetterNoticeEmail(input: SendLetterNoticeEmailInput): Promise<void>;
+  sendSharedLetterArrivedEmail(input: SendSharedLetterArrivedEmailInput): Promise<void>;
 }
 
 export const MAIL_SENDER = Symbol('MAIL_SENDER');

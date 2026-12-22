@@ -1,14 +1,10 @@
 import {
-  BadRequestException,
   Body,
-  ConflictException,
   Controller,
   Delete,
-  ForbiddenException,
   Get,
   HttpCode,
   HttpStatus,
-  NotFoundException,
   Param,
   ParseUUIDPipe,
   Post,
@@ -36,12 +32,9 @@ import { DeleteLetterUseCase } from '../application/delete-letter.use-case';
 import { ListLettersUseCase } from '../application/list-letters.use-case';
 import { OpenLetterUseCase } from '../application/open-letter.use-case';
 import { letterStatus } from '../domain/letter-status';
-import { InvalidLetterError } from '../domain/invalid-letter.error';
-import { LetterLimitReachedError } from '../domain/letter-limit-reached.error';
-import { LetterNotFoundError } from '../domain/letter-not-found.error';
-import { LetterSealedError } from '../domain/letter-sealed.error';
 import { CreateLetterDto } from './dto/create-letter.dto';
 import { LetterSummaryResponseDto, OpenedLetterResponseDto } from './dto/letter-response.dto';
+import { toLetterHttpError } from './letter-http-errors';
 
 @ApiTags('letters')
 @ApiCookieAuth(ACCESS_TOKEN_COOKIE)
@@ -89,7 +82,7 @@ export class LettersController {
         preview: null,
       });
     } catch (error) {
-      throw toHttpError(error);
+      throw toLetterHttpError(error);
     }
   }
 
@@ -106,7 +99,7 @@ export class LettersController {
     try {
       return OpenedLetterResponseDto.from(await this.openLetterUseCase.execute(payload.sub, id));
     } catch (error) {
-      throw toHttpError(error);
+      throw toLetterHttpError(error);
     }
   }
 
@@ -119,22 +112,7 @@ export class LettersController {
     try {
       await this.deleteLetterUseCase.execute(payload.sub, id);
     } catch (error) {
-      throw toHttpError(error);
+      throw toLetterHttpError(error);
     }
   }
-}
-
-function toHttpError(error: unknown): unknown {
-  if (error instanceof InvalidLetterError) return new BadRequestException(error.message);
-  if (error instanceof LetterLimitReachedError) return new ConflictException(error.message);
-  if (error instanceof LetterNotFoundError) return new NotFoundException(error.message);
-  if (error instanceof LetterSealedError) {
-    return new ForbiddenException({
-      statusCode: HttpStatus.FORBIDDEN,
-      error: 'Forbidden',
-      message: 'This letter is still sealed',
-      deliverAt: error.deliverAt.toISOString(),
-    });
-  }
-  return error;
 }

@@ -36,6 +36,7 @@ model User {
   passwordResetTokens PasswordResetToken[]
   moodEntries         MoodEntry[]
   futureLetters       FutureLetter[]
+  outgoingLetters     OutgoingLetter[]
   achievements        UserAchievement[]
 
   @@index([reminderEnabled])
@@ -115,6 +116,41 @@ model FutureLetter {
   @@index([userId, deliverAt])
   @@index([emailSentAt, deliverAt])
   @@map("future_letters")
+}
+
+// A letter sealed for someone else (ADR-007). They read it through `accessToken`, without an account.
+model OutgoingLetter {
+  id                    String    @id @default(uuid())
+  senderId              String
+  recipientEmail        String
+  recipientName         String?
+  // Stored as is, not hashed: the hourly job has to put it in the arrival email, and the body
+  // beside it is plaintext anyway, so a hash would protect nothing.
+  accessToken           String    @unique
+  body                  String
+  moodAtWriting         Mood?
+  deliverAt             DateTime
+  openedAt              DateTime?
+  noticeSentAt          DateTime?
+  noticeAttempts        Int       @default(0)
+  deliveryEmailSentAt   DateTime?
+  deliveryEmailAttempts Int       @default(0)
+  createdAt             DateTime  @default(now())
+
+  sender User @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([senderId, createdAt])
+  @@index([noticeSentAt, deliverAt])
+  @@index([deliveryEmailSentAt, deliverAt])
+  @@map("outgoing_letters")
+}
+
+// Addresses that asked never to receive letters, kept only as a SHA-256 of the normalized email.
+model EmailOptOut {
+  emailHash String   @id
+  createdAt DateTime @default(now())
+
+  @@map("email_opt_outs")
 }
 
 // Highest level reached per achievement. Values are derived from entries on every request;

@@ -101,6 +101,14 @@ class FakeMailSender implements MailSender {
   sendDailyReminderEmail(): Promise<void> {
     throw new Error('not used in forgot-password tests');
   }
+
+  sendLetterNoticeEmail(): Promise<void> {
+    throw new Error('not used in forgot-password tests');
+  }
+
+  sendSharedLetterArrivedEmail(): Promise<void> {
+    throw new Error('not used in forgot-password tests');
+  }
 }
 
 function buildConfig(values: Record<string, unknown> = {}): ConfigService {

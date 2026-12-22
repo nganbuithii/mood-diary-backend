@@ -24,6 +24,14 @@ class FakeMailSender implements MailSender {
   sendDailyReminderEmail(): Promise<void> {
     throw new Error('not used in letter email tests');
   }
+
+  sendLetterNoticeEmail(): Promise<void> {
+    throw new Error('not used in letter email tests');
+  }
+
+  sendSharedLetterArrivedEmail(): Promise<void> {
+    throw new Error('not used in letter email tests');
+  }
 }
 
 function setup(letters: ReturnType<typeof buildLetter>[], emails: Record<string, string> = {}) {
