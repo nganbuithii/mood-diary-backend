@@ -80,7 +80,7 @@ MoodEntry          (id, userId FK, entryDate DATE, mood enum, note?, photoUrls t
                     songExternalId?, songTitle?, songArtist?, songArtworkUrl?, songPreviewUrl?,
                     isFavorite, returnOn DATE?, returnOnHardDay, returnedAt?, reply?, repliedAt?,
                     deletedAt?, createdAt, updatedAt)
-FutureLetter       (id, userId FK, body, moodAtWriting?, songExternalId?, songTitle?, songArtist?,
+FutureLetter       (id, userId FK, body, moodAtWriting?, postedFrom?, songExternalId?, songTitle?, songArtist?,
                     songArtworkUrl?, songPreviewUrl?, deliverAt, openedAt?,
                     emailSentAt?, emailAttempts, createdAt)
 UserAchievement    (userId FK, achievementId, level, seenLevel, updatedAt) PK (userId, achievementId)
@@ -277,6 +277,9 @@ xoá dòng và không xoá ảnh trên Cloudinary. Chưa có API khôi phục.
 - Thư (cả thư gửi người khác) có thể kèm một bài hát (`songId`). Backend tra catalog rồi
   lưu bản chụp `song*` như `MoodEntry`. Bài hát cũng là nội dung thư: chỉ có trong response
   mở thư, không có trong danh sách, trong link còn niêm phong hay trong email.
+- Thư (cả thư gửi người khác) có thể có nơi gửi (`postedFrom`), do người viết tự chọn trong 63
+  tỉnh thành trước sáp nhập 2025 (`domain/provinces.ts`), không dò vị trí. Tên nằm trên con dấu
+  ngoài bìa nên, giống tâm trạng, trả về cả khi thư còn niêm phong. Lưu dạng text, không dùng enum DB.
 - Thư định danh bằng `id` (không có khoá tự nhiên theo ngày như entry), nên mọi
   truy vấn đều lọc `userId` lấy từ token cộng với `id`.
 

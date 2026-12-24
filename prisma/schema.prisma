@@ -113,6 +113,7 @@ model FutureLetter {
   userId         String
   body           String
   moodAtWriting  Mood?
+  postedFrom     String?
   songExternalId String?
   songTitle      String?
   songArtist     String?
@@ -139,6 +140,7 @@ model OutgoingLetter {
   accessToken           String    @unique
   body                  String
   moodAtWriting         Mood?
+  postedFrom            String?
   songExternalId        String?
   songTitle             String?
   songArtist            String?

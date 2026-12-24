@@ -11,6 +11,7 @@ export interface FutureLetterEntity extends SongSnapshot {
   userId: string;
   body: string;
   moodAtWriting: Mood | null;
+  postedFrom: string | null;
   deliverAt: Date;
   openedAt: Date | null;
   emailSentAt: Date | null;
@@ -22,6 +23,7 @@ export interface CreateFutureLetterInput {
   userId: string;
   body: string;
   moodAtWriting: Mood | null;
+  postedFrom: string | null;
   song: Song | null;
   deliverAt: Date;
 }

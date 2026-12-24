@@ -97,6 +97,7 @@ export function buildLetter(overrides: Partial<FutureLetterEntity> = {}): Future
     userId: 'user-1',
     body: 'Dear future me, hello.',
     moodAtWriting: 'HAPPY',
+    postedFrom: null,
     ...toSongSnapshot(null),
     deliverAt: new Date('2026-12-01T01:00:00.000Z'),
     openedAt: null,

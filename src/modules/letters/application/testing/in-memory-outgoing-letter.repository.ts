@@ -136,6 +136,7 @@ export function buildOutgoingLetter(overrides: Partial<OutgoingLetterEntity> = {
     accessToken: TOKEN,
     body: 'Dear Linh, happy birthday.',
     moodAtWriting: 'HAPPY',
+    postedFrom: null,
     ...toSongSnapshot(null),
     deliverAt: new Date('2026-12-01T01:00:00.000Z'),
     openedAt: null,

@@ -10,6 +10,7 @@ import {
 } from '../domain/future-letter.repository';
 import { InvalidLetterError } from '../domain/invalid-letter.error';
 import { LetterLimitReachedError } from '../domain/letter-limit-reached.error';
+import { Province } from '../domain/provinces';
 import { resolveLetterSong } from './resolve-letter-song';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -37,6 +38,7 @@ export interface CreateLetterInput {
   body: string;
   deliverAt: Date;
   moodAtWriting?: Mood;
+  postedFrom?: Province;
   songId?: string;
 }
 
@@ -57,6 +59,7 @@ export class CreateLetterUseCase {
       userId: input.userId,
       body,
       moodAtWriting: input.moodAtWriting ?? null,
+      postedFrom: input.postedFrom ?? null,
       song: await resolveLetterSong(this.songCatalog, input.songId),
       deliverAt: input.deliverAt,
     });

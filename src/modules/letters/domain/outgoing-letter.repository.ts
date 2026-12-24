@@ -16,6 +16,7 @@ export interface OutgoingLetterEntity extends SongSnapshot {
   accessToken: string;
   body: string;
   moodAtWriting: Mood | null;
+  postedFrom: string | null;
   deliverAt: Date;
   openedAt: Date | null;
   noticeSentAt: Date | null;
@@ -34,6 +35,7 @@ export interface CreateOutgoingLetterInput {
   accessToken: string;
   body: string;
   moodAtWriting: Mood | null;
+  postedFrom: string | null;
   song: Song | null;
   deliverAt: Date;
 }

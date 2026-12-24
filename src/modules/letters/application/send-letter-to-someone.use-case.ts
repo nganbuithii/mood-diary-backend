@@ -14,6 +14,7 @@ import {
   newAccessToken,
   normalizeEmail,
 } from '../domain/outgoing-letter.repository';
+import { Province } from '../domain/provinces';
 import { RecipientUnreachableError } from '../domain/recipient-unreachable.error';
 import { validateLetter } from './create-letter.use-case';
 import { OutgoingLetterMailer } from './outgoing-letter-mailer';
@@ -28,6 +29,7 @@ export interface SendLetterToSomeoneInput {
   body: string;
   deliverAt: Date;
   moodAtWriting?: Mood;
+  postedFrom?: Province;
   songId?: string;
 }
 
@@ -77,6 +79,7 @@ export class SendLetterToSomeoneUseCase {
       accessToken: newAccessToken(),
       body,
       moodAtWriting: input.moodAtWriting ?? null,
+      postedFrom: input.postedFrom ?? null,
       song: await resolveLetterSong(this.songCatalog, input.songId),
       deliverAt: input.deliverAt,
     });

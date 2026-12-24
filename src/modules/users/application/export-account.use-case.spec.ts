@@ -9,6 +9,7 @@ function buildLetter(overrides: Partial<AccountExportLetter> = {}): AccountExpor
   return {
     body: 'Dear future me',
     moodAtWriting: 'HAPPY',
+    postedFrom: null,
     ...toSongSnapshot({ id: '1', title: 'Sunflower', artist: 'Post Malone', artworkUrl: null, previewUrl: null }),
     deliverAt: new Date('2026-12-01T01:00:00.000Z'),
     openedAt: null,

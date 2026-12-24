@@ -63,6 +63,7 @@ export class SentLettersController {
           body: dto.body,
           deliverAt: new Date(dto.deliverAt),
           moodAtWriting: dto.moodAtWriting,
+          postedFrom: dto.postedFrom,
           songId: dto.songId,
         },
         now,

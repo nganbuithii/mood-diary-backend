@@ -23,6 +23,7 @@ export interface AccountExportEntry extends SongSnapshot {
 export interface AccountExportLetter extends SongSnapshot {
   body: string;
   moodAtWriting: Mood | null;
+  postedFrom: string | null;
   deliverAt: Date;
   openedAt: Date | null;
   createdAt: Date;

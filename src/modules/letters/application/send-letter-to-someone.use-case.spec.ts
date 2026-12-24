@@ -51,6 +51,14 @@ describe('SendLetterToSomeoneUseCase', () => {
     expect(repository.letters[0].noticeSentAt).toEqual(NOW);
   });
 
+  it('puts the chosen place on the postmark', async () => {
+    const { useCase } = setup();
+
+    await expect(useCase.execute({ ...input, postedFrom: 'Thừa Thiên Huế' }, NOW)).resolves.toMatchObject({
+      postedFrom: 'Thừa Thiên Huế',
+    });
+  });
+
   it('sends a song along, without naming it in the notice', async () => {
     const { mailSender, useCase } = setup();
 

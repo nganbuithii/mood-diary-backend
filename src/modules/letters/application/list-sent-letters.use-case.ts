@@ -12,6 +12,7 @@ export interface SentLetterSummary {
   createdAt: Date;
   status: SentLetterStatus;
   moodAtWriting: Mood | null;
+  postedFrom: string | null;
   cancellableUntil: Date;
 }
 
@@ -39,6 +40,7 @@ export function toSentLetterSummary(
     createdAt: letter.createdAt,
     status: sentLetterStatus(letter, now),
     moodAtWriting: letter.moodAtWriting,
+    postedFrom: letter.postedFrom,
     cancellableUntil: new Date(letter.deliverAt.getTime() - CANCEL_LOCK_HOURS * 60 * 60 * 1000),
   };
 }

@@ -34,7 +34,7 @@ invariants, secure cookie-based auth, and an AWS serverless deployment at about 
 | **Account** | Register, login, logout, refresh, change/forgot/reset password, avatar upload, JSON data export, account deletion (also removes the user's photos from storage) |
 | **Diary** | Upsert today's page (mood, note, up to 3 photos, a song from the iTunes catalog), monthly calendar, cursor-paginated feed filtered by mood/month/favorite, favorites, soft delete with a 30-day purge |
 | **Insights** | Monthly mood statistics compared with the previous month, writing streak, a "little memory" resurfacing an older page |
-| **Letters to future self** | Sealed until a chosen delivery date (content never leaves the server before then), an optional song to play while reading, email when a letter arrives |
+| **Letters to future self** | Sealed until a chosen delivery date (content never leaves the server before then), an optional song to play while reading, an optional home province on the postmark, email when a letter arrives |
 | **Reminders** | Opt-in daily check-in email at the user's local hour, time-zone aware, sent at most once per day |
 | **Achievements** | Tiered badges and monthly badges, derived from entries, with levels that never drop |
 

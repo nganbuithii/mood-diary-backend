@@ -81,6 +81,9 @@ class ExportedLetterDto {
   @ApiProperty({ enum: MOODS, nullable: true })
   moodAtWriting: Mood | null;
 
+  @ApiProperty({ nullable: true, type: String, description: 'Province on the postmark' })
+  postedFrom: string | null;
+
   @ApiProperty({ type: ExportedSongDto, nullable: true, description: 'null while the letter is still sealed' })
   song: ExportedSongDto | null;
 
@@ -146,6 +149,7 @@ export class AccountExportDto {
       status: letter.status,
       body: letter.body,
       moodAtWriting: letter.moodAtWriting,
+      postedFrom: letter.postedFrom,
       song: toExportedSong(letter),
       createdAt: letter.createdAt,
       deliverAt: letter.deliverAt,

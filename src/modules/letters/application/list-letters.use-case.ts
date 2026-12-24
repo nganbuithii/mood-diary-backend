@@ -11,6 +11,7 @@ export interface LetterSummary {
   createdAt: Date;
   status: LetterStatus;
   moodAtWriting: Mood | null;
+  postedFrom: string | null;
   preview: string | null;
 }
 
@@ -30,6 +31,7 @@ export class ListLettersUseCase {
         createdAt: letter.createdAt,
         status,
         moodAtWriting: letter.moodAtWriting,
+        postedFrom: letter.postedFrom,
         preview: status === 'opened' ? letter.body.slice(0, LETTER_PREVIEW_LENGTH) : null,
       };
     });

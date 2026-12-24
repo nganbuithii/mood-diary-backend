@@ -15,11 +15,11 @@ const HOUR_MS = 60 * 60 * 1000;
 
 describe('letters shared through a link', () => {
   it('shows the envelope before the day, but not the words', async () => {
-    const repository = new InMemoryOutgoingLetterRepository([buildOutgoingLetter({ deliverAt: DELIVER_AT })]);
+    const repository = new InMemoryOutgoingLetterRepository([buildOutgoingLetter({ deliverAt: DELIVER_AT, postedFrom: 'Hà Nội' })]);
 
     const view = await new ViewSharedLetterUseCase(repository).execute(TOKEN, BEFORE);
 
-    expect(view).toMatchObject({ senderName: 'Ngan', recipientName: 'Linh', status: 'sealed' });
+    expect(view).toMatchObject({ senderName: 'Ngan', recipientName: 'Linh', status: 'sealed', postedFrom: 'Hà Nội' });
     expect(JSON.stringify(view)).not.toContain('birthday');
   });
 

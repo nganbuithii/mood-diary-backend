@@ -34,6 +34,13 @@ describe('ListLettersUseCase', () => {
     ]);
   });
 
+  it('shows the postmark while the letter is still sealed', async () => {
+    const letter = buildLetter({ ...sealed, postedFrom: 'Hà Nội' });
+    const useCase = new ListLettersUseCase(new InMemoryFutureLetterRepository([letter]));
+
+    expect(await useCase.execute('user-1', NOW)).toMatchObject([{ status: 'sealed', postedFrom: 'Hà Nội' }]);
+  });
+
   it('never exposes the words of a sealed or unopened letter', async () => {
     const useCase = new ListLettersUseCase(new InMemoryFutureLetterRepository([sealed, ready]));
 

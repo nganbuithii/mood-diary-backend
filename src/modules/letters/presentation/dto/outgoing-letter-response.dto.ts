@@ -26,6 +26,9 @@ export class SentLetterResponseDto {
   @ApiProperty({ enum: MOODS, nullable: true, example: 'HAPPY' })
   moodAtWriting: Mood | null;
 
+  @ApiProperty({ type: String, nullable: true, example: 'Lâm Đồng', description: 'Province on the postmark' })
+  postedFrom: string | null;
+
   @ApiProperty({ example: '2027-09-30T01:00:00.000Z', description: 'Last moment the sender can still cancel it' })
   cancellableUntil: Date;
 
@@ -52,6 +55,9 @@ export class SharedLetterResponseDto {
 
   @ApiProperty({ enum: MOODS, nullable: true, example: 'HAPPY' })
   moodAtWriting: Mood | null;
+
+  @ApiProperty({ type: String, nullable: true, example: 'Lâm Đồng', description: 'Province on the postmark' })
+  postedFrom: string | null;
 
   static from(view: SharedLetterView): SharedLetterResponseDto {
     return Object.assign(new SharedLetterResponseDto(), view);

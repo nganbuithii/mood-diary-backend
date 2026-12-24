@@ -36,6 +36,14 @@ describe('CreateLetterUseCase', () => {
     expect(letter.moodAtWriting).toBeNull();
   });
 
+  it('remembers where it was posted from, if the writer said', async () => {
+    const { useCase } = setup();
+    const input = { userId: 'user-1', body: 'hi', deliverAt: NEXT_YEAR };
+
+    expect((await useCase.execute({ ...input, postedFrom: 'Lâm Đồng' }, NOW)).postedFrom).toBe('Lâm Đồng');
+    expect((await useCase.execute(input, NOW)).postedFrom).toBeNull();
+  });
+
   it('keeps a copy of the chosen song', async () => {
     const { useCase } = setup();
 

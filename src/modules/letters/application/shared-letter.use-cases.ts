@@ -20,6 +20,7 @@ export interface SharedLetterView {
   createdAt: Date;
   status: LetterStatus;
   moodAtWriting: Mood | null;
+  postedFrom: string | null;
 }
 
 export type OpenedSharedLetter = SharedLetterView & { body: string; song: Song | null; openedAt: Date };
@@ -32,6 +33,7 @@ function toView(letter: OutgoingLetterWithSender, now: Date): SharedLetterView {
     createdAt: letter.createdAt,
     status: letterStatus(letter, now),
     moodAtWriting: letter.moodAtWriting,
+    postedFrom: letter.postedFrom,
   };
 }
 

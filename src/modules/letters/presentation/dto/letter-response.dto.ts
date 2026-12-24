@@ -21,6 +21,9 @@ export class LetterSummaryResponseDto {
   @ApiProperty({ enum: MOODS, nullable: true, example: 'HAPPY' })
   moodAtWriting: Mood | null;
 
+  @ApiProperty({ type: String, nullable: true, example: 'Lâm Đồng', description: 'Province on the postmark' })
+  postedFrom: string | null;
+
   @ApiProperty({ nullable: true, description: 'Start of the letter; only present once it has been opened' })
   preview: string | null;
 

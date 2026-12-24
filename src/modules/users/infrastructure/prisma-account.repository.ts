@@ -40,7 +40,15 @@ export class PrismaAccountRepository implements AccountRepository {
         },
         futureLetters: {
           orderBy: { createdAt: 'asc' },
-          select: { body: true, moodAtWriting: true, deliverAt: true, openedAt: true, createdAt: true, ...SONG_FIELDS },
+          select: {
+            body: true,
+            moodAtWriting: true,
+            postedFrom: true,
+            deliverAt: true,
+            openedAt: true,
+            createdAt: true,
+            ...SONG_FIELDS,
+          },
         },
       },
     });

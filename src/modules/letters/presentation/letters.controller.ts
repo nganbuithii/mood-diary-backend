@@ -77,6 +77,7 @@ export class LettersController {
           body: dto.body,
           deliverAt: new Date(dto.deliverAt),
           moodAtWriting: dto.moodAtWriting,
+          postedFrom: dto.postedFrom,
           songId: dto.songId,
         },
         now,
@@ -87,6 +88,7 @@ export class LettersController {
         createdAt: letter.createdAt,
         status: letterStatus(letter, now),
         moodAtWriting: letter.moodAtWriting,
+        postedFrom: letter.postedFrom,
         preview: null,
       });
     } catch (error) {
