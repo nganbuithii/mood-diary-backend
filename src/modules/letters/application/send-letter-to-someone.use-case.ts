@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Mood } from '../../../shared/mood';
+import { SONG_CATALOG, SongCatalog } from '../../songs/domain/song-catalog';
 import { InvalidLetterError } from '../domain/invalid-letter.error';
 import { LetterLimitReachedError } from '../domain/letter-limit-reached.error';
 import {
@@ -16,6 +17,7 @@ import {
 import { RecipientUnreachableError } from '../domain/recipient-unreachable.error';
 import { validateLetter } from './create-letter.use-case';
 import { OutgoingLetterMailer } from './outgoing-letter-mailer';
+import { resolveLetterSong } from './resolve-letter-song';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -26,6 +28,7 @@ export interface SendLetterToSomeoneInput {
   body: string;
   deliverAt: Date;
   moodAtWriting?: Mood;
+  songId?: string;
 }
 
 @Injectable()
@@ -33,6 +36,7 @@ export class SendLetterToSomeoneUseCase {
   constructor(
     @Inject(OUTGOING_LETTER_REPOSITORY) private readonly letterRepository: OutgoingLetterRepository,
     private readonly mailer: OutgoingLetterMailer,
+    @Inject(SONG_CATALOG) private readonly songCatalog: SongCatalog,
   ) {}
 
   async execute(input: SendLetterToSomeoneInput, now: Date = new Date()): Promise<OutgoingLetterWithSender> {
@@ -73,6 +77,7 @@ export class SendLetterToSomeoneUseCase {
       accessToken: newAccessToken(),
       body,
       moodAtWriting: input.moodAtWriting ?? null,
+      song: await resolveLetterSong(this.songCatalog, input.songId),
       deliverAt: input.deliverAt,
     });
 

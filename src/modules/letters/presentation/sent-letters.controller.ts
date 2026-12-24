@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, UseGuards } from '@nestjs/common';
 import {
+  ApiBadGatewayResponse,
   ApiBadRequestResponse,
   ApiConflictResponse,
   ApiCookieAuth,
@@ -46,7 +47,8 @@ export class SentLettersController {
   @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @ApiCreatedResponse({ description: 'Letter sealed; the recipient is emailed that it is waiting', type: SentLetterResponseDto })
-  @ApiBadRequestResponse({ description: 'Empty or too long, delivery date out of range, or addressed to yourself' })
+  @ApiBadRequestResponse({ description: 'Empty or too long, delivery date out of range, addressed to yourself, or unknown song' })
+  @ApiBadGatewayResponse({ description: 'Song catalog is unavailable' })
   @ApiConflictResponse({ description: 'Daily or waiting limit reached' })
   @ApiUnprocessableEntityResponse({ description: 'The address asked not to receive letters' })
   @ApiUnauthorizedResponse({ description: 'Missing/invalid access token' })
@@ -61,6 +63,7 @@ export class SentLettersController {
           body: dto.body,
           deliverAt: new Date(dto.deliverAt),
           moodAtWriting: dto.moodAtWriting,
+          songId: dto.songId,
         },
         now,
       );

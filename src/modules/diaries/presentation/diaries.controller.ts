@@ -51,7 +51,7 @@ import { InvalidEntryDateError } from '../domain/invalid-entry-date.error';
 import { InvalidFeedCursorError } from '../domain/invalid-feed-cursor.error';
 import { InvalidPageReturnError } from '../domain/invalid-page-return.error';
 import { LocalDateOutOfRangeError } from '../domain/local-date-out-of-range.error';
-import { SongNotFoundError } from '../domain/song-not-found.error';
+import { SongNotFoundError } from '../../songs/domain/song-not-found.error';
 import { SongCatalogUnavailableError } from '../../songs/domain/song-catalog-unavailable.error';
 import { DailyMemoryResponseDto } from './dto/daily-memory-response.dto';
 import { DiaryEntryResponseDto } from './dto/diary-entry-response.dto';

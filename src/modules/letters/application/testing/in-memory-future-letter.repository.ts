@@ -1,3 +1,4 @@
+import { toSongSnapshot } from '../../../songs/domain/song-snapshot';
 import {
   CreateFutureLetterInput,
   DueLetterEmail,
@@ -14,9 +15,10 @@ export class InMemoryFutureLetterRepository implements FutureLetterRepository {
     private readonly emails: Record<string, string> = {},
   ) {}
 
-  create(input: CreateFutureLetterInput): Promise<FutureLetterEntity> {
+  create({ song, ...input }: CreateFutureLetterInput): Promise<FutureLetterEntity> {
     const letter: FutureLetterEntity = {
       ...input,
+      ...toSongSnapshot(song),
       id: `letter-${this.nextId++}`,
       openedAt: null,
       emailSentAt: null,
@@ -95,6 +97,7 @@ export function buildLetter(overrides: Partial<FutureLetterEntity> = {}): Future
     userId: 'user-1',
     body: 'Dear future me, hello.',
     moodAtWriting: 'HAPPY',
+    ...toSongSnapshot(null),
     deliverAt: new Date('2026-12-01T01:00:00.000Z'),
     openedAt: null,
     emailSentAt: null,

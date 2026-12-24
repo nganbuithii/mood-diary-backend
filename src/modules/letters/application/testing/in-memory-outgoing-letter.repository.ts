@@ -1,3 +1,4 @@
+import { toSongSnapshot } from '../../../songs/domain/song-snapshot';
 import { MAX_EMAIL_ATTEMPTS } from '../../domain/future-letter.repository';
 import {
   CreateOutgoingLetterInput,
@@ -30,9 +31,10 @@ export class InMemoryOutgoingLetterRepository implements OutgoingLetterRepositor
     return Promise.resolve(this.senders[senderId] ?? null);
   }
 
-  create(input: CreateOutgoingLetterInput): Promise<OutgoingLetterWithSender> {
+  create({ song, ...input }: CreateOutgoingLetterInput): Promise<OutgoingLetterWithSender> {
     const letter: OutgoingLetterEntity = {
       ...input,
+      ...toSongSnapshot(song),
       id: `sent-${this.nextId++}`,
       openedAt: null,
       noticeSentAt: null,
@@ -134,6 +136,7 @@ export function buildOutgoingLetter(overrides: Partial<OutgoingLetterEntity> = {
     accessToken: TOKEN,
     body: 'Dear Linh, happy birthday.',
     moodAtWriting: 'HAPPY',
+    ...toSongSnapshot(null),
     deliverAt: new Date('2026-12-01T01:00:00.000Z'),
     openedAt: null,
     noticeSentAt: null,

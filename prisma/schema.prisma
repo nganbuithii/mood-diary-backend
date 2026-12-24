@@ -42,6 +42,7 @@ model User {
   @@index([reminderEnabled])
   @@map("users")
 }
+
 model RefreshToken {
   id                String    @id @default(uuid())
   userId            String
@@ -108,15 +109,20 @@ model MoodEntry {
 }
 
 model FutureLetter {
-  id            String    @id @default(uuid())
-  userId        String
-  body          String
-  moodAtWriting Mood?
-  deliverAt     DateTime
-  openedAt      DateTime?
-  emailSentAt   DateTime?
-  emailAttempts Int       @default(0)
-  createdAt     DateTime  @default(now())
+  id             String    @id @default(uuid())
+  userId         String
+  body           String
+  moodAtWriting  Mood?
+  songExternalId String?
+  songTitle      String?
+  songArtist     String?
+  songArtworkUrl String?
+  songPreviewUrl String?
+  deliverAt      DateTime
+  openedAt       DateTime?
+  emailSentAt    DateTime?
+  emailAttempts  Int       @default(0)
+  createdAt      DateTime  @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -133,6 +139,11 @@ model OutgoingLetter {
   accessToken           String    @unique
   body                  String
   moodAtWriting         Mood?
+  songExternalId        String?
+  songTitle             String?
+  songArtist            String?
+  songArtworkUrl        String?
+  songPreviewUrl        String?
   deliverAt             DateTime
   openedAt              DateTime?
   noticeSentAt          DateTime?

@@ -1,5 +1,8 @@
 import { CreateLetterUseCase, MAX_DELIVERY_DELAY_MS, MIN_DELIVERY_DELAY_MS } from './create-letter.use-case';
+import { FakeSongCatalog, SUNFLOWER } from './testing/fake-song-catalog';
 import { InMemoryFutureLetterRepository, buildLetter } from './testing/in-memory-future-letter.repository';
+import { fromSongSnapshot } from '../../songs/domain/song-snapshot';
+import { SongNotFoundError } from '../../songs/domain/song-not-found.error';
 import { MAX_LETTER_LENGTH, MAX_SEALED_LETTERS } from '../domain/future-letter.repository';
 import { InvalidLetterError } from '../domain/invalid-letter.error';
 import { LetterLimitReachedError } from '../domain/letter-limit-reached.error';
@@ -9,7 +12,7 @@ const NEXT_YEAR = new Date('2027-10-01T01:00:00.000Z');
 
 function setup(letters = [] as ReturnType<typeof buildLetter>[]) {
   const repository = new InMemoryFutureLetterRepository(letters);
-  return { repository, useCase: new CreateLetterUseCase(repository) };
+  return { repository, useCase: new CreateLetterUseCase(repository, new FakeSongCatalog()) };
 }
 
 describe('CreateLetterUseCase', () => {
@@ -31,6 +34,31 @@ describe('CreateLetterUseCase', () => {
     const letter = await useCase.execute({ userId: 'user-1', body: 'hi', deliverAt: NEXT_YEAR }, NOW);
 
     expect(letter.moodAtWriting).toBeNull();
+  });
+
+  it('keeps a copy of the chosen song', async () => {
+    const { useCase } = setup();
+
+    const letter = await useCase.execute({ userId: 'user-1', body: 'hi', deliverAt: NEXT_YEAR, songId: SUNFLOWER.id }, NOW);
+
+    expect(fromSongSnapshot(letter)).toEqual(SUNFLOWER);
+  });
+
+  it('seals a letter without a song when none is given', async () => {
+    const { useCase } = setup();
+
+    const letter = await useCase.execute({ userId: 'user-1', body: 'hi', deliverAt: NEXT_YEAR }, NOW);
+
+    expect(fromSongSnapshot(letter)).toBeNull();
+  });
+
+  it('refuses a song that is not in the catalog, without sealing the letter', async () => {
+    const { repository, useCase } = setup();
+
+    await expect(
+      useCase.execute({ userId: 'user-1', body: 'hi', deliverAt: NEXT_YEAR, songId: '404' }, NOW),
+    ).rejects.toBeInstanceOf(SongNotFoundError);
+    expect(repository.letters).toHaveLength(0);
   });
 
   it.each([

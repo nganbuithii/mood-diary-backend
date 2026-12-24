@@ -2,6 +2,14 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { AccountExportData, AccountRepository } from '../domain/account.repository';
 
+const SONG_FIELDS = {
+  songExternalId: true,
+  songTitle: true,
+  songArtist: true,
+  songArtworkUrl: true,
+  songPreviewUrl: true,
+} as const;
+
 @Injectable()
 export class PrismaAccountRepository implements AccountRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -25,18 +33,14 @@ export class PrismaAccountRepository implements AccountRepository {
             isFavorite: true,
             reply: true,
             repliedAt: true,
-            songExternalId: true,
-            songTitle: true,
-            songArtist: true,
-            songArtworkUrl: true,
-            songPreviewUrl: true,
+            ...SONG_FIELDS,
             createdAt: true,
             updatedAt: true,
           },
         },
         futureLetters: {
           orderBy: { createdAt: 'asc' },
-          select: { body: true, moodAtWriting: true, deliverAt: true, openedAt: true, createdAt: true },
+          select: { body: true, moodAtWriting: true, deliverAt: true, openedAt: true, createdAt: true, ...SONG_FIELDS },
         },
       },
     });

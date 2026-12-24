@@ -1,4 +1,5 @@
 import {
+  BadGatewayException,
   BadRequestException,
   ConflictException,
   ForbiddenException,
@@ -6,6 +7,8 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
+import { SongCatalogUnavailableError } from '../../songs/domain/song-catalog-unavailable.error';
+import { SongNotFoundError } from '../../songs/domain/song-not-found.error';
 import { InvalidLetterError } from '../domain/invalid-letter.error';
 import { LetterLimitReachedError } from '../domain/letter-limit-reached.error';
 import { LetterLockedError } from '../domain/letter-locked.error';
@@ -15,6 +18,10 @@ import { RecipientUnreachableError } from '../domain/recipient-unreachable.error
 
 export function toLetterHttpError(error: unknown): unknown {
   if (error instanceof InvalidLetterError) return new BadRequestException(error.message);
+  if (error instanceof SongNotFoundError) return new BadRequestException('Song not found');
+  if (error instanceof SongCatalogUnavailableError) {
+    return new BadGatewayException("Couldn't reach the song catalog. Please try again.");
+  }
   if (error instanceof LetterLimitReachedError) return new ConflictException(error.message);
   if (error instanceof LetterLockedError) return new ConflictException(error.message);
   if (error instanceof RecipientUnreachableError) return new UnprocessableEntityException(error.message);

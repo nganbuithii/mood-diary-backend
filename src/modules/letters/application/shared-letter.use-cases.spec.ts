@@ -4,6 +4,8 @@ import { LetterNotFoundError } from '../domain/letter-not-found.error';
 import { LetterSealedError } from '../domain/letter-sealed.error';
 import { emailHash } from '../domain/outgoing-letter.repository';
 import { OpenSharedLetterUseCase, StopLettersToRecipientUseCase, ViewSharedLetterUseCase } from './shared-letter.use-cases';
+import { toSongSnapshot } from '../../songs/domain/song-snapshot';
+import { SUNFLOWER } from './testing/fake-song-catalog';
 import { InMemoryOutgoingLetterRepository, TOKEN, buildOutgoingLetter } from './testing/in-memory-outgoing-letter.repository';
 
 const DELIVER_AT = new Date('2026-12-01T01:00:00.000Z');
@@ -28,6 +30,14 @@ describe('letters shared through a link', () => {
     await expect(open.execute(TOKEN, BEFORE)).rejects.toThrow(LetterSealedError);
     await expect(open.execute(TOKEN, AFTER)).resolves.toMatchObject({ body: 'Dear Linh, happy birthday.', openedAt: AFTER });
     await expect(open.execute(TOKEN, new Date(AFTER.getTime() + HOUR_MS))).resolves.toMatchObject({ openedAt: AFTER });
+  });
+
+  it('keeps the song hidden until the letter is opened', async () => {
+    const letter = buildOutgoingLetter({ deliverAt: DELIVER_AT, ...toSongSnapshot(SUNFLOWER) });
+    const repository = new InMemoryOutgoingLetterRepository([letter]);
+
+    expect(JSON.stringify(await new ViewSharedLetterUseCase(repository).execute(TOKEN, BEFORE))).not.toContain('Sunflower');
+    await expect(new OpenSharedLetterUseCase(repository).execute(TOKEN, AFTER)).resolves.toMatchObject({ song: SUNFLOWER });
   });
 
   it('treats a malformed or unknown link as missing', async () => {

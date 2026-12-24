@@ -80,7 +80,8 @@ MoodEntry          (id, userId FK, entryDate DATE, mood enum, note?, photoUrls t
                     songExternalId?, songTitle?, songArtist?, songArtworkUrl?, songPreviewUrl?,
                     isFavorite, returnOn DATE?, returnOnHardDay, returnedAt?, reply?, repliedAt?,
                     deletedAt?, createdAt, updatedAt)
-FutureLetter       (id, userId FK, body, moodAtWriting?, deliverAt, openedAt?,
+FutureLetter       (id, userId FK, body, moodAtWriting?, songExternalId?, songTitle?, songArtist?,
+                    songArtworkUrl?, songPreviewUrl?, deliverAt, openedAt?,
                     emailSentAt?, emailAttempts, createdAt)
 UserAchievement    (userId FK, achievementId, level, seenLevel, updatedAt) PK (userId, achievementId)
 
@@ -273,6 +274,9 @@ xoá dòng và không xoá ảnh trên Cloudinary. Chưa có API khôi phục.
 - `GET /letters` trả `status` (`sealed | ready | opened`) và chỉ trả `preview`
   cho thư đã mở. Nội dung đầy đủ chỉ có qua `POST /letters/:id/open`, là POST
   vì nó ghi `openedAt` (GET không được có tác dụng phụ).
+- Thư (cả thư gửi người khác) có thể kèm một bài hát (`songId`). Backend tra catalog rồi
+  lưu bản chụp `song*` như `MoodEntry`. Bài hát cũng là nội dung thư: chỉ có trong response
+  mở thư, không có trong danh sách, trong link còn niêm phong hay trong email.
 - Thư định danh bằng `id` (không có khoá tự nhiên theo ngày như entry), nên mọi
   truy vấn đều lọc `userId` lấy từ token cộng với `id`.
 

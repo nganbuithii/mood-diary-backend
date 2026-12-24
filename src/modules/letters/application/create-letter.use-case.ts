@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Mood } from '../../../shared/mood';
+import { SONG_CATALOG, SongCatalog } from '../../songs/domain/song-catalog';
 import {
   FUTURE_LETTER_REPOSITORY,
   FutureLetterEntity,
@@ -9,6 +10,7 @@ import {
 } from '../domain/future-letter.repository';
 import { InvalidLetterError } from '../domain/invalid-letter.error';
 import { LetterLimitReachedError } from '../domain/letter-limit-reached.error';
+import { resolveLetterSong } from './resolve-letter-song';
 
 const HOUR_MS = 60 * 60 * 1000;
 export const MIN_DELIVERY_DELAY_MS = 6 * HOUR_MS;
@@ -35,12 +37,14 @@ export interface CreateLetterInput {
   body: string;
   deliverAt: Date;
   moodAtWriting?: Mood;
+  songId?: string;
 }
 
 @Injectable()
 export class CreateLetterUseCase {
   constructor(
     @Inject(FUTURE_LETTER_REPOSITORY) private readonly letterRepository: FutureLetterRepository,
+    @Inject(SONG_CATALOG) private readonly songCatalog: SongCatalog,
   ) {}
 
   async execute(input: CreateLetterInput, now: Date = new Date()): Promise<FutureLetterEntity> {
@@ -53,6 +57,7 @@ export class CreateLetterUseCase {
       userId: input.userId,
       body,
       moodAtWriting: input.moodAtWriting ?? null,
+      song: await resolveLetterSong(this.songCatalog, input.songId),
       deliverAt: input.deliverAt,
     });
   }

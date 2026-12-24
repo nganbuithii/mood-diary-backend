@@ -9,6 +9,7 @@ import {
   UpsertDiaryEntryInput,
 } from '../domain/diary-entry.repository';
 import { Song } from '../../songs/domain/song-catalog';
+import { toSongSnapshot } from '../../songs/domain/song-snapshot';
 
 const PRISMA_UNIQUE_CONSTRAINT_VIOLATION = 'P2002';
 const PRISMA_RECORD_NOT_FOUND = 'P2025';
@@ -170,12 +171,5 @@ function minDate(a: Date | undefined, b: Date | undefined): Date | undefined {
 }
 
 function toSongColumns(song: Song | null | undefined) {
-  if (song === undefined) return {};
-  return {
-    songExternalId: song?.id ?? null,
-    songTitle: song?.title ?? null,
-    songArtist: song?.artist ?? null,
-    songArtworkUrl: song?.artworkUrl ?? null,
-    songPreviewUrl: song?.previewUrl ?? null,
-  };
+  return song === undefined ? {} : toSongSnapshot(song);
 }

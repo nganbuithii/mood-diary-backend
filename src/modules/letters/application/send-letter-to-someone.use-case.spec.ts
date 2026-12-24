@@ -5,7 +5,10 @@ import { MAX_OUTGOING_LETTERS_PER_DAY, emailHash } from '../domain/outgoing-lett
 import { RecipientUnreachableError } from '../domain/recipient-unreachable.error';
 import { OutgoingLetterMailer } from './outgoing-letter-mailer';
 import { SendLetterToSomeoneUseCase } from './send-letter-to-someone.use-case';
+import { fromSongSnapshot } from '../../songs/domain/song-snapshot';
+import { SongNotFoundError } from '../../songs/domain/song-not-found.error';
 import { FakeLetterMailSender } from './testing/fake-letter-mail-sender';
+import { FakeSongCatalog, SUNFLOWER } from './testing/fake-song-catalog';
 import { InMemoryOutgoingLetterRepository, buildOutgoingLetter } from './testing/in-memory-outgoing-letter.repository';
 
 const NOW = new Date('2026-12-22T10:00:00.000Z');
@@ -15,7 +18,7 @@ const config = { get: (_key: string, fallback?: string) => fallback } as unknown
 function setup(repository = new InMemoryOutgoingLetterRepository()) {
   const mailSender = new FakeLetterMailSender();
   const mailer = new OutgoingLetterMailer(repository, mailSender, config);
-  return { repository, mailSender, useCase: new SendLetterToSomeoneUseCase(repository, mailer) };
+  return { repository, mailSender, useCase: new SendLetterToSomeoneUseCase(repository, mailer, new FakeSongCatalog()) };
 }
 
 const input = {
@@ -46,6 +49,23 @@ describe('SendLetterToSomeoneUseCase', () => {
     ]);
     expect(JSON.stringify(mailSender.notices)).not.toContain('birthday');
     expect(repository.letters[0].noticeSentAt).toEqual(NOW);
+  });
+
+  it('sends a song along, without naming it in the notice', async () => {
+    const { mailSender, useCase } = setup();
+
+    const letter = await useCase.execute({ ...input, songId: SUNFLOWER.id }, NOW);
+
+    expect(fromSongSnapshot(letter)).toEqual(SUNFLOWER);
+    expect(JSON.stringify(mailSender.notices)).not.toContain('Sunflower');
+  });
+
+  it('refuses an unknown song before sealing or emailing anything', async () => {
+    const { repository, mailSender, useCase } = setup();
+
+    await expect(useCase.execute({ ...input, songId: '404' }, NOW)).rejects.toThrow(SongNotFoundError);
+    expect(repository.letters).toEqual([]);
+    expect(mailSender.notices).toEqual([]);
   });
 
   it('still seals the letter when the notice email fails, leaving it for the hourly job', async () => {

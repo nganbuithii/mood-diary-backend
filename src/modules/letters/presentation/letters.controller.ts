@@ -11,6 +11,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import {
+  ApiBadGatewayResponse,
   ApiBadRequestResponse,
   ApiConflictResponse,
   ApiCookieAuth,
@@ -60,7 +61,8 @@ export class LettersController {
   @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @ApiCreatedResponse({ description: 'Letter sealed', type: LetterSummaryResponseDto })
-  @ApiBadRequestResponse({ description: 'Empty or too long, or delivery date out of range' })
+  @ApiBadRequestResponse({ description: 'Empty or too long, delivery date out of range, or unknown song' })
+  @ApiBadGatewayResponse({ description: 'Song catalog is unavailable' })
   @ApiConflictResponse({ description: 'Too many sealed letters waiting' })
   @ApiUnauthorizedResponse({ description: 'Missing/invalid access token' })
   async create(
@@ -70,7 +72,13 @@ export class LettersController {
     try {
       const now = new Date();
       const letter = await this.createLetterUseCase.execute(
-        { userId: payload.sub, body: dto.body, deliverAt: new Date(dto.deliverAt), moodAtWriting: dto.moodAtWriting },
+        {
+          userId: payload.sub,
+          body: dto.body,
+          deliverAt: new Date(dto.deliverAt),
+          moodAtWriting: dto.moodAtWriting,
+          songId: dto.songId,
+        },
         now,
       );
       return LetterSummaryResponseDto.from({

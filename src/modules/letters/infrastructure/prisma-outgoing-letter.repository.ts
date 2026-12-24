@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { toSongSnapshot } from '../../songs/domain/song-snapshot';
 import { MAX_EMAIL_ATTEMPTS } from '../domain/future-letter.repository';
 import {
   CreateOutgoingLetterInput,
@@ -32,8 +33,9 @@ export class PrismaOutgoingLetterRepository implements OutgoingLetterRepository 
     return this.prisma.user.findUnique({ where: { id: senderId }, select: { email: true, displayName: true } });
   }
 
-  async create(input: CreateOutgoingLetterInput): Promise<OutgoingLetterWithSender> {
-    return withSenderName(await this.prisma.outgoingLetter.create({ data: input, include: WITH_SENDER }));
+  async create({ song, ...input }: CreateOutgoingLetterInput): Promise<OutgoingLetterWithSender> {
+    const data = { ...input, ...toSongSnapshot(song) };
+    return withSenderName(await this.prisma.outgoingLetter.create({ data, include: WITH_SENDER }));
   }
 
   findManyBySender(senderId: string): Promise<OutgoingLetterEntity[]> {

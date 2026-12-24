@@ -1,5 +1,6 @@
 import { ExportAccountUseCase } from './export-account.use-case';
 import { AccountExportData, AccountExportLetter, AccountRepository } from '../domain/account.repository';
+import { toSongSnapshot } from '../../songs/domain/song-snapshot';
 import { UserNotFoundError } from '../domain/user-not-found.error';
 
 const NOW = new Date('2026-10-08T05:00:00.000Z');
@@ -8,6 +9,7 @@ function buildLetter(overrides: Partial<AccountExportLetter> = {}): AccountExpor
   return {
     body: 'Dear future me',
     moodAtWriting: 'HAPPY',
+    ...toSongSnapshot({ id: '1', title: 'Sunflower', artist: 'Post Malone', artworkUrl: null, previewUrl: null }),
     deliverAt: new Date('2026-12-01T01:00:00.000Z'),
     openedAt: null,
     createdAt: new Date('2026-09-01T01:00:00.000Z'),
@@ -69,13 +71,14 @@ describe('ExportAccountUseCase', () => {
     expect(result.entries).toEqual(data.entries);
   });
 
-  it('leaves out the body of letters that are still sealed', async () => {
+  it('leaves out the body and song of letters that are still sealed', async () => {
     const useCase = new ExportAccountUseCase(new FakeAccountRepository(buildData([buildLetter()])));
 
     const [letter] = (await useCase.execute('user-1', NOW)).letters;
 
     expect(letter.status).toBe('sealed');
     expect(letter.body).toBeNull();
+    expect(JSON.stringify(letter)).not.toContain('Sunflower');
     expect(letter.deliverAt).toEqual(new Date('2026-12-01T01:00:00.000Z'));
   });
 
@@ -90,9 +93,9 @@ describe('ExportAccountUseCase', () => {
 
     const letters = (await useCase.execute('user-1', NOW)).letters;
 
-    expect(letters.map((letter) => [letter.status, letter.body])).toEqual([
-      ['ready', 'ready letter'],
-      ['opened', 'opened letter'],
+    expect(letters.map((letter) => [letter.status, letter.body, letter.songTitle])).toEqual([
+      ['ready', 'ready letter', 'Sunflower'],
+      ['opened', 'opened letter', 'Sunflower'],
     ]);
   });
 

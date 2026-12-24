@@ -1,5 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Mood } from '../../../shared/mood';
+import { Song } from '../../songs/domain/song-catalog';
+import { fromSongSnapshot } from '../../songs/domain/song-snapshot';
 import { LetterStatus, letterStatus } from '../domain/letter-status';
 import { LetterNotFoundError } from '../domain/letter-not-found.error';
 import { LetterSealedError } from '../domain/letter-sealed.error';
@@ -20,7 +22,7 @@ export interface SharedLetterView {
   moodAtWriting: Mood | null;
 }
 
-export type OpenedSharedLetter = SharedLetterView & { body: string; openedAt: Date };
+export type OpenedSharedLetter = SharedLetterView & { body: string; song: Song | null; openedAt: Date };
 
 function toView(letter: OutgoingLetterWithSender, now: Date): SharedLetterView {
   return {
@@ -66,7 +68,7 @@ export class OpenSharedLetterUseCase extends SharedLetterLookup {
     if (letterStatus(letter, now) === 'sealed') throw new LetterSealedError(letter.deliverAt);
     const openedAt = letter.openedAt ?? now;
     if (!letter.openedAt) await this.letterRepository.markOpened(letter.id, now);
-    return { ...toView({ ...letter, openedAt }, now), body: letter.body, openedAt };
+    return { ...toView({ ...letter, openedAt }, now), body: letter.body, song: fromSongSnapshot(letter), openedAt };
   }
 }
 

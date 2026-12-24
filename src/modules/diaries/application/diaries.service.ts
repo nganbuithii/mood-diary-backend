@@ -7,7 +7,7 @@ import {
   MAX_ENTRY_PHOTOS,
 } from '../domain/diary-entry.repository';
 import { DIARY_PHOTO_STORAGE, DiaryPhotoStorage } from '../domain/diary-photo-storage';
-import { SongNotFoundError } from '../domain/song-not-found.error';
+import { SongNotFoundError } from '../../songs/domain/song-not-found.error';
 import { monthRange, parseCalendarDate, parseLocalToday } from './calendar-date';
 import { deletePhotos } from './delete-photos';
 import { SONG_CATALOG, Song, SongCatalog } from '../../songs/domain/song-catalog';

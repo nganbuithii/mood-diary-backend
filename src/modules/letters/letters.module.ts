@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import { AuthModule } from '../auth/auth.module';
 import { MailModule } from '../mail/mail.module';
+import { SongsModule } from '../songs/songs.module';
 import { CancelSentLetterUseCase } from './application/cancel-sent-letter.use-case';
 import { CreateLetterUseCase } from './application/create-letter.use-case';
 import { DeleteLetterUseCase } from './application/delete-letter.use-case';
@@ -27,7 +28,7 @@ import { SentLettersController } from './presentation/sent-letters.controller';
 import { SharedLettersController } from './presentation/shared-letters.controller';
 
 @Module({
-  imports: [AuthModule, MailModule],
+  imports: [AuthModule, MailModule, SongsModule],
   controllers: [LettersController, SentLettersController, SharedLettersController],
   providers: [
     CreateLetterUseCase,

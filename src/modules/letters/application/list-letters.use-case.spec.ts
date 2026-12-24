@@ -1,9 +1,18 @@
+import { toSongSnapshot } from '../../songs/domain/song-snapshot';
+import { SUNFLOWER } from './testing/fake-song-catalog';
 import { LETTER_PREVIEW_LENGTH, ListLettersUseCase } from './list-letters.use-case';
 import { InMemoryFutureLetterRepository, buildLetter } from './testing/in-memory-future-letter.repository';
 
 const NOW = new Date('2026-10-01T10:00:00.000Z');
 
 describe('ListLettersUseCase', () => {
+  it('never gives away the song of a letter', async () => {
+    const letter = buildLetter({ ...toSongSnapshot(SUNFLOWER) });
+    const useCase = new ListLettersUseCase(new InMemoryFutureLetterRepository([letter]));
+
+    expect(JSON.stringify(await useCase.execute('user-1', new Date('2026-10-01T10:00:00.000Z')))).not.toContain('Sunflower');
+  });
+
   const sealed = buildLetter({ id: 'sealed', body: 'secret', deliverAt: new Date('2027-01-01T01:00:00.000Z') });
   const ready = buildLetter({ id: 'ready', body: 'arrived', deliverAt: new Date('2026-09-30T01:00:00.000Z') });
   const opened = buildLetter({

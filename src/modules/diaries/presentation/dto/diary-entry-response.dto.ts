@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { DIARY_MOODS, DiaryEntryEntity, DiaryMood } from '../../domain/diary-entry.repository';
+import { fromSongSnapshot } from '../../../songs/domain/song-snapshot';
 import { SongResponseDto } from '../../../songs/presentation/dto/song-response.dto';
 
 export class DiaryEntryResponseDto {
@@ -52,16 +53,7 @@ export class DiaryEntryResponseDto {
     dto.mood = entry.mood;
     dto.note = entry.note;
     dto.photoUrls = entry.photoUrls;
-    dto.song =
-      entry.songExternalId && entry.songTitle && entry.songArtist
-        ? SongResponseDto.fromSong({
-            id: entry.songExternalId,
-            title: entry.songTitle,
-            artist: entry.songArtist,
-            artworkUrl: entry.songArtworkUrl,
-            previewUrl: entry.songPreviewUrl,
-          })
-        : null;
+    dto.song = fromSongSnapshot(entry);
     dto.isFavorite = entry.isFavorite;
     dto.returnOn = entry.returnOn && toDateKey(entry.returnOn);
     dto.returnOnHardDay = entry.returnOnHardDay;

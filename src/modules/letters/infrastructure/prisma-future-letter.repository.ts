@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { toSongSnapshot } from '../../songs/domain/song-snapshot';
 import {
   CreateFutureLetterInput,
   DueLetterEmail,
@@ -12,8 +13,8 @@ import {
 export class PrismaFutureLetterRepository implements FutureLetterRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  create(input: CreateFutureLetterInput): Promise<FutureLetterEntity> {
-    return this.prisma.futureLetter.create({ data: input });
+  create({ song, ...input }: CreateFutureLetterInput): Promise<FutureLetterEntity> {
+    return this.prisma.futureLetter.create({ data: { ...input, ...toSongSnapshot(song) } });
   }
 
   findManyByUser(userId: string): Promise<FutureLetterEntity[]> {

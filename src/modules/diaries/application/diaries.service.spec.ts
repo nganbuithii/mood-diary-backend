@@ -3,7 +3,7 @@ import { DiaryEntryEntity, DiaryEntryRepository, UpsertDiaryEntryInput, MoodCoun
 import { DiaryPhotoStorage, DiaryPhotoUploadResult } from '../domain/diary-photo-storage';
 import { InvalidEntryDateError } from '../domain/invalid-entry-date.error';
 import { LocalDateOutOfRangeError } from '../domain/local-date-out-of-range.error';
-import { SongNotFoundError } from '../domain/song-not-found.error';
+import { SongNotFoundError } from '../../songs/domain/song-not-found.error';
 import { Song, SongCatalog } from '../../songs/domain/song-catalog';
 
 const NOW = new Date('2026-09-25T12:00:00.000Z');

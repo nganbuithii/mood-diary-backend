@@ -1,5 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { MOODS, Mood } from '../../../../shared/mood';
+import { fromSongSnapshot } from '../../../songs/domain/song-snapshot';
+import { SongResponseDto } from '../../../songs/presentation/dto/song-response.dto';
 import { LetterSummary } from '../../application/list-letters.use-case';
 import { OpenedLetter } from '../../application/open-letter.use-case';
 
@@ -46,6 +48,9 @@ export class OpenedLetterResponseDto {
   @ApiProperty({ example: '2027-10-01T07:12:00.000Z' })
   openedAt: Date;
 
+  @ApiProperty({ type: SongResponseDto, nullable: true })
+  song: SongResponseDto | null;
+
   static from(letter: OpenedLetter): OpenedLetterResponseDto {
     const dto = new OpenedLetterResponseDto();
     dto.id = letter.id;
@@ -54,6 +59,7 @@ export class OpenedLetterResponseDto {
     dto.deliverAt = letter.deliverAt;
     dto.createdAt = letter.createdAt;
     dto.openedAt = letter.openedAt;
+    dto.song = fromSongSnapshot(letter);
     return dto;
   }
 }

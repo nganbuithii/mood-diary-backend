@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { LetterStatus, letterStatus } from '../../letters/domain/letter-status';
+import { toSongSnapshot } from '../../songs/domain/song-snapshot';
 import {
   ACCOUNT_REPOSITORY,
   AccountExportEntry,
@@ -11,7 +12,7 @@ import { UserNotFoundError } from '../domain/user-not-found.error';
 
 export interface ExportedLetter extends Omit<AccountExportLetter, 'body'> {
   status: LetterStatus;
-  /** null while the letter is still sealed, so exporting never spoils it. */
+  /** null while the letter is still sealed, like its song, so exporting never spoils it. */
   body: string | null;
 }
 
@@ -38,7 +39,7 @@ export class ExportAccountUseCase {
       entries: data.entries,
       letters: data.letters.map((letter) => {
         const status = letterStatus(letter, now);
-        return { ...letter, status, body: status === 'sealed' ? null : letter.body };
+        return status === 'sealed' ? { ...letter, status, body: null, ...toSongSnapshot(null) } : { ...letter, status };
       }),
     };
   }

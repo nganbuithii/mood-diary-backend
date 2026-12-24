@@ -1,12 +1,14 @@
 import { createHash, randomBytes } from 'crypto';
 import { Mood } from '../../../shared/mood';
+import { Song } from '../../songs/domain/song-catalog';
+import { SongSnapshot } from '../../songs/domain/song-snapshot';
 
 export const MAX_RECIPIENT_NAME_LENGTH = 60;
 export const MAX_OUTGOING_LETTERS_PER_DAY = 3;
 export const MAX_WAITING_OUTGOING_LETTERS = 20;
 const ACCESS_TOKEN_BYTES = 32;
 
-export interface OutgoingLetterEntity {
+export interface OutgoingLetterEntity extends SongSnapshot {
   id: string;
   senderId: string;
   recipientEmail: string;
@@ -32,6 +34,7 @@ export interface CreateOutgoingLetterInput {
   accessToken: string;
   body: string;
   moodAtWriting: Mood | null;
+  song: Song | null;
   deliverAt: Date;
 }
 

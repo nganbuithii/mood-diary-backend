@@ -2,6 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { MOODS, Mood } from '../../../../shared/mood';
 import { toDateKey } from '../../../diaries/presentation/dto/diary-entry-response.dto';
 import type { LetterStatus } from '../../../letters/domain/letter-status';
+import { SongSnapshot } from '../../../songs/domain/song-snapshot';
 import { AccountExport } from '../../application/export-account.use-case';
 
 export const ACCOUNT_EXPORT_FORMAT = 'mood-diary-export';
@@ -80,6 +81,9 @@ class ExportedLetterDto {
   @ApiProperty({ enum: MOODS, nullable: true })
   moodAtWriting: Mood | null;
 
+  @ApiProperty({ type: ExportedSongDto, nullable: true, description: 'null while the letter is still sealed' })
+  song: ExportedSongDto | null;
+
   @ApiProperty()
   createdAt: Date;
 
@@ -88,6 +92,17 @@ class ExportedLetterDto {
 
   @ApiProperty({ nullable: true, type: Date })
   openedAt: Date | null;
+}
+
+function toExportedSong(snapshot: SongSnapshot): ExportedSongDto | null {
+  if (!snapshot.songTitle) return null;
+  return {
+    externalId: snapshot.songExternalId,
+    title: snapshot.songTitle,
+    artist: snapshot.songArtist,
+    artworkUrl: snapshot.songArtworkUrl,
+    previewUrl: snapshot.songPreviewUrl,
+  };
 }
 
 export class AccountExportDto {
@@ -123,15 +138,7 @@ export class AccountExportDto {
       isFavorite: entry.isFavorite,
       reply: entry.reply,
       repliedAt: entry.repliedAt,
-      song: entry.songTitle
-        ? {
-            externalId: entry.songExternalId,
-            title: entry.songTitle,
-            artist: entry.songArtist,
-            artworkUrl: entry.songArtworkUrl,
-            previewUrl: entry.songPreviewUrl,
-          }
-        : null,
+      song: toExportedSong(entry),
       createdAt: entry.createdAt,
       updatedAt: entry.updatedAt,
     }));
@@ -139,6 +146,7 @@ export class AccountExportDto {
       status: letter.status,
       body: letter.body,
       moodAtWriting: letter.moodAtWriting,
+      song: toExportedSong(letter),
       createdAt: letter.createdAt,
       deliverAt: letter.deliverAt,
       openedAt: letter.openedAt,

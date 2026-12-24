@@ -1,10 +1,12 @@
 import { Mood } from '../../../shared/mood';
+import { Song } from '../../songs/domain/song-catalog';
+import { SongSnapshot } from '../../songs/domain/song-snapshot';
 
 export const MAX_LETTER_LENGTH = 5000;
 export const MAX_SEALED_LETTERS = 50;
 export const MAX_EMAIL_ATTEMPTS = 5;
 
-export interface FutureLetterEntity {
+export interface FutureLetterEntity extends SongSnapshot {
   id: string;
   userId: string;
   body: string;
@@ -20,6 +22,7 @@ export interface CreateFutureLetterInput {
   userId: string;
   body: string;
   moodAtWriting: Mood | null;
+  song: Song | null;
   deliverAt: Date;
 }
 

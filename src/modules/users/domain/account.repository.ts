@@ -1,4 +1,5 @@
 import { Mood } from '../../../shared/mood';
+import { SongSnapshot } from '../../songs/domain/song-snapshot';
 
 export interface AccountExportProfile {
   email: string;
@@ -7,7 +8,7 @@ export interface AccountExportProfile {
   createdAt: Date;
 }
 
-export interface AccountExportEntry {
+export interface AccountExportEntry extends SongSnapshot {
   entryDate: Date;
   mood: Mood;
   note: string | null;
@@ -15,16 +16,11 @@ export interface AccountExportEntry {
   isFavorite: boolean;
   reply: string | null;
   repliedAt: Date | null;
-  songExternalId: string | null;
-  songTitle: string | null;
-  songArtist: string | null;
-  songArtworkUrl: string | null;
-  songPreviewUrl: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
 
-export interface AccountExportLetter {
+export interface AccountExportLetter extends SongSnapshot {
   body: string;
   moodAtWriting: Mood | null;
   deliverAt: Date;

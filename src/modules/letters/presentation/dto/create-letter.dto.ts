@@ -20,4 +20,10 @@ export class CreateLetterDto {
   @IsOptional()
   @IsIn(MOODS, { message: `moodAtWriting must be one of: ${MOODS.join(', ')}` })
   moodAtWriting?: Mood;
+
+  @ApiProperty({ required: false, example: '1440843496', description: 'Song id from GET /songs/search, to play when the letter is read' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  songId?: string;
 }
