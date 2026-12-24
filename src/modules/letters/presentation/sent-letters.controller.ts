@@ -60,6 +60,7 @@ export class SentLettersController {
           senderId: payload.sub,
           recipientEmail: dto.recipientEmail,
           recipientName: dto.recipientName,
+          isAnonymous: dto.isAnonymous,
           body: dto.body,
           deliverAt: new Date(dto.deliverAt),
           moodAtWriting: dto.moodAtWriting,

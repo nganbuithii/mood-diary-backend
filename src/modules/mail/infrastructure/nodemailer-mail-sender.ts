@@ -89,7 +89,7 @@ You can change or turn off this reminder in your profile: ${input.settingsLink}`
   }
 
   async sendLetterNoticeEmail(input: SendLetterNoticeEmailInput): Promise<void> {
-    const sender = oneLine(input.senderName);
+    const sender = input.senderName ? oneLine(input.senderName) : "Someone who's thinking of you";
     const hi = greeting(input.recipientName);
     const footer = stopFooter(input.stopLink);
     await this.transporter.sendMail({
@@ -109,7 +109,7 @@ ${footer.text}`,
   }
 
   async sendSharedLetterArrivedEmail(input: SendSharedLetterArrivedEmailInput): Promise<void> {
-    const sender = oneLine(input.senderName);
+    const sender = input.senderName ? oneLine(input.senderName) : "someone who's thinking of you";
     const hi = greeting(input.recipientName);
     const footer = stopFooter(input.stopLink);
     await this.transporter.sendMail({

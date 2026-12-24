@@ -28,6 +28,18 @@ describe('SendOutgoingLetterEmailsUseCase', () => {
     expect(mailSender.arrivals.map((email) => email.openLink)).toEqual(['http://localhost:3000/l/d']);
   });
 
+  it('keeps anonymous senders out of both emails sent by the job', async () => {
+    const { mailSender, useCase } = setup([
+      buildOutgoingLetter({ id: 'waiting', isAnonymous: true, deliverAt: new Date('2027-01-01T01:00:00.000Z') }),
+      buildOutgoingLetter({ id: 'due', isAnonymous: true, deliverAt: new Date('2026-12-01T01:00:00.000Z') }),
+    ]);
+
+    await useCase.execute(NOW);
+
+    expect([...mailSender.notices, ...mailSender.arrivals]).toHaveLength(2);
+    expect(JSON.stringify([mailSender.notices, mailSender.arrivals])).not.toMatch(/ngan/i);
+  });
+
   it('skips a notice whose day has already come, since the arrival email covers it', async () => {
     const { mailSender, useCase } = setup([buildOutgoingLetter({ deliverAt: new Date('2026-12-01T01:00:00.000Z') })]);
 

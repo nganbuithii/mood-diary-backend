@@ -13,6 +13,7 @@ export interface OutgoingLetterEntity extends SongSnapshot {
   senderId: string;
   recipientEmail: string;
   recipientName: string | null;
+  isAnonymous: boolean;
   accessToken: string;
   body: string;
   moodAtWriting: Mood | null;
@@ -28,10 +29,16 @@ export interface OutgoingLetterEntity extends SongSnapshot {
 
 export type OutgoingLetterWithSender = OutgoingLetterEntity & { senderName: string };
 
+/** The only name a recipient may be given, on the page or by email: null when the sender stayed anonymous. */
+export function visibleSenderName(letter: OutgoingLetterWithSender): string | null {
+  return letter.isAnonymous ? null : letter.senderName;
+}
+
 export interface CreateOutgoingLetterInput {
   senderId: string;
   recipientEmail: string;
   recipientName: string | null;
+  isAnonymous: boolean;
   accessToken: string;
   body: string;
   moodAtWriting: Mood | null;

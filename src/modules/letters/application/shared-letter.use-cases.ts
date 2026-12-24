@@ -11,10 +11,11 @@ import {
   OutgoingLetterRepository,
   OutgoingLetterWithSender,
   emailHash,
+  visibleSenderName,
 } from '../domain/outgoing-letter.repository';
 
 export interface SharedLetterView {
-  senderName: string;
+  senderName: string | null;
   recipientName: string | null;
   deliverAt: Date;
   createdAt: Date;
@@ -27,7 +28,7 @@ export type OpenedSharedLetter = SharedLetterView & { body: string; song: Song |
 
 function toView(letter: OutgoingLetterWithSender, now: Date): SharedLetterView {
   return {
-    senderName: letter.senderName,
+    senderName: visibleSenderName(letter),
     recipientName: letter.recipientName,
     deliverAt: letter.deliverAt,
     createdAt: letter.createdAt,

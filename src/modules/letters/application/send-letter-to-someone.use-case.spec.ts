@@ -51,6 +51,16 @@ describe('SendLetterToSomeoneUseCase', () => {
     expect(repository.letters[0].noticeSentAt).toEqual(NOW);
   });
 
+  it("keeps an anonymous sender's name and address out of the notice, but remembers who sent it", async () => {
+    const { repository, mailSender, useCase } = setup();
+
+    await useCase.execute({ ...input, isAnonymous: true }, NOW);
+
+    expect(mailSender.notices).toMatchObject([{ to: 'linh@test.dev', senderName: null }]);
+    expect(JSON.stringify(mailSender.notices)).not.toMatch(/ngan/i);
+    expect(repository.letters[0]).toMatchObject({ senderId: 'user-1', isAnonymous: true });
+  });
+
   it('puts the chosen place on the postmark', async () => {
     const { useCase } = setup();
 

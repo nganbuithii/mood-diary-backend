@@ -14,6 +14,9 @@ export class SentLetterResponseDto {
   @ApiProperty({ nullable: true, example: 'Linh' })
   recipientName: string | null;
 
+  @ApiProperty({ example: false, description: "The recipient doesn't see the sender's name" })
+  isAnonymous: boolean;
+
   @ApiProperty({ example: '2027-10-01T01:00:00.000Z' })
   deliverAt: Date;
 
@@ -38,8 +41,8 @@ export class SentLetterResponseDto {
 }
 
 export class SharedLetterResponseDto {
-  @ApiProperty({ example: 'Ngan' })
-  senderName: string;
+  @ApiProperty({ type: String, nullable: true, example: 'Ngan', description: 'null when the sender stayed anonymous' })
+  senderName: string | null;
 
   @ApiProperty({ nullable: true, example: 'Linh' })
   recipientName: string | null;

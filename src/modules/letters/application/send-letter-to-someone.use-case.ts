@@ -26,6 +26,7 @@ export interface SendLetterToSomeoneInput {
   senderId: string;
   recipientEmail: string;
   recipientName?: string;
+  isAnonymous?: boolean;
   body: string;
   deliverAt: Date;
   moodAtWriting?: Mood;
@@ -76,6 +77,7 @@ export class SendLetterToSomeoneUseCase {
       senderId: input.senderId,
       recipientEmail,
       recipientName,
+      isAnonymous: input.isAnonymous ?? false,
       accessToken: newAccessToken(),
       body,
       moodAtWriting: input.moodAtWriting ?? null,

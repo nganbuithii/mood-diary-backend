@@ -8,6 +8,7 @@ export interface SentLetterSummary {
   id: string;
   recipientEmail: string;
   recipientName: string | null;
+  isAnonymous: boolean;
   deliverAt: Date;
   createdAt: Date;
   status: SentLetterStatus;
@@ -36,6 +37,7 @@ export function toSentLetterSummary(
     id: letter.id,
     recipientEmail: letter.recipientEmail,
     recipientName: letter.recipientName,
+    isAnonymous: letter.isAnonymous,
     deliverAt: letter.deliverAt,
     createdAt: letter.createdAt,
     status: sentLetterStatus(letter, now),

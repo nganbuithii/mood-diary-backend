@@ -133,6 +133,7 @@ export function buildOutgoingLetter(overrides: Partial<OutgoingLetterEntity> = {
     senderId: 'user-1',
     recipientEmail: 'linh@test.dev',
     recipientName: 'Linh',
+    isAnonymous: false,
     accessToken: TOKEN,
     body: 'Dear Linh, happy birthday.',
     moodAtWriting: 'HAPPY',

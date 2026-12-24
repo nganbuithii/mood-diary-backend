@@ -18,7 +18,8 @@ export interface SendDailyReminderEmailInput {
 
 interface SharedLetterEmailInput {
   to: string;
-  senderName: string;
+  /** null when the sender stayed anonymous. */
+  senderName: string | null;
   recipientName: string | null;
   openLink: string;
   stopLink: string;

@@ -137,6 +137,7 @@ model OutgoingLetter {
   senderId              String
   recipientEmail        String
   recipientName         String?
+  isAnonymous           Boolean   @default(false)
   accessToken           String    @unique
   body                  String
   moodAtWriting         Mood?

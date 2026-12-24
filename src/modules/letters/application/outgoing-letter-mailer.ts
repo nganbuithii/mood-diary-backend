@@ -7,6 +7,7 @@ import {
   OutgoingLetterRepository,
   OutgoingLetterWithSender,
   emailHash,
+  visibleSenderName,
 } from '../domain/outgoing-letter.repository';
 import { sealedAgo } from './send-due-letter-emails.use-case';
 
@@ -22,7 +23,7 @@ export function opensIn(deliverAt: Date, now: Date): string {
 
 export type MailOutcome = 'sent' | 'skipped' | 'failed' | 'taken';
 
-// The emails carry the sender's name and a link, never the letter's words (ADR-007).
+// The emails carry the sender's name (unless anonymous) and a link, never the letter's words (ADR-007).
 @Injectable()
 export class OutgoingLetterMailer {
   private readonly logger = new Logger(OutgoingLetterMailer.name);
@@ -41,7 +42,7 @@ export class OutgoingLetterMailer {
     const baseUrl = this.config.get<string>('FRONTEND_APP_URL', 'http://localhost:3000').replace(/\/+$/, '');
     const common = {
       to: letter.recipientEmail,
-      senderName: letter.senderName,
+      senderName: visibleSenderName(letter),
       recipientName: letter.recipientName,
       openLink: `${baseUrl}/l/${letter.accessToken}`,
       stopLink: `${baseUrl}/l/${letter.accessToken}/stop`,

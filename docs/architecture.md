@@ -280,6 +280,9 @@ xoá dòng và không xoá ảnh trên Cloudinary. Chưa có API khôi phục.
 - Thư (cả thư gửi người khác) có thể có nơi gửi (`postedFrom`), do người viết tự chọn trong 63
   tỉnh thành trước sáp nhập 2025 (`domain/provinces.ts`), không dò vị trí. Tên nằm trên con dấu
   ngoài bìa nên, giống tâm trạng, trả về cả khi thư còn niêm phong. Lưu dạng text, không dùng enum DB.
+- Thư gửi người khác có thể ẩn danh (`isAnonymous`). Người nhận chỉ nhận `senderName: null`, cả trên
+  link lẫn trong email; mọi nơi đưa tên ra ngoài phải đi qua `visibleSenderName()`. DB vẫn giữ
+  `senderId` để xử lý khi thư bị lạm dụng. Giới hạn 3 thư mỗi ngày và link ngừng nhận thư áp dụng như thư có tên.
 - Thư định danh bằng `id` (không có khoá tự nhiên theo ngày như entry), nên mọi
   truy vấn đều lọc `userId` lấy từ token cộng với `id`.
 

@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsEmail, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsBoolean, IsEmail, IsOptional, IsString, MaxLength } from 'class-validator';
 import { MAX_RECIPIENT_NAME_LENGTH } from '../../domain/outgoing-letter.repository';
 import { CreateLetterDto } from './create-letter.dto';
 
@@ -14,4 +14,9 @@ export class SendLetterToSomeoneDto extends CreateLetterDto {
   @IsString()
   @MaxLength(MAX_RECIPIENT_NAME_LENGTH * 2)
   recipientName?: string;
+
+  @ApiProperty({ required: false, default: false, description: "Never shows the sender's name to the recipient" })
+  @IsOptional()
+  @IsBoolean()
+  isAnonymous?: boolean;
 }

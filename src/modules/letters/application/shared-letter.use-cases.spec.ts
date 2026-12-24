@@ -40,6 +40,16 @@ describe('letters shared through a link', () => {
     await expect(new OpenSharedLetterUseCase(repository).execute(TOKEN, AFTER)).resolves.toMatchObject({ song: SUNFLOWER });
   });
 
+  it('never tells the recipient who sent an anonymous letter, sealed or opened', async () => {
+    const repository = new InMemoryOutgoingLetterRepository([buildOutgoingLetter({ deliverAt: DELIVER_AT, isAnonymous: true })]);
+
+    const sealed = await new ViewSharedLetterUseCase(repository).execute(TOKEN, BEFORE);
+    const opened = await new OpenSharedLetterUseCase(repository).execute(TOKEN, AFTER);
+
+    expect([sealed.senderName, opened.senderName]).toEqual([null, null]);
+    expect(JSON.stringify([sealed, opened])).not.toMatch(/ngan|user-1/i);
+  });
+
   it('treats a malformed or unknown link as missing', async () => {
     const view = new ViewSharedLetterUseCase(new InMemoryOutgoingLetterRepository([buildOutgoingLetter()]));
     await expect(view.execute('not-a-token')).rejects.toThrow(LetterNotFoundError);
