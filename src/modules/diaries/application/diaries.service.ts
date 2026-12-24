@@ -60,6 +60,7 @@ export class DiariesService {
       photoUrls: isRevivingDeleted ? (photoUrls ?? []) : photoUrls,
       song: isRevivingDeleted ? (song ?? null) : song,
       isFavorite: isRevivingDeleted ? false : undefined,
+      resetReturn: isRevivingDeleted ? true : undefined,
     });
 
     const previousPhotoUrls = (liveEntry ?? deletedEntry)?.photoUrls ?? [];

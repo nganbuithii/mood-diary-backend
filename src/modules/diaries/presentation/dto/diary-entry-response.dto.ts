@@ -24,6 +24,21 @@ export class DiaryEntryResponseDto {
   @ApiProperty({ example: false })
   isFavorite: boolean;
 
+  @ApiProperty({ nullable: true, type: String, example: '2027-09-25', description: 'Local day the page returns' })
+  returnOn: string | null;
+
+  @ApiProperty({ example: false })
+  returnOnHardDay: boolean;
+
+  @ApiProperty({ nullable: true, type: Date })
+  returnedAt: Date | null;
+
+  @ApiProperty({ nullable: true, type: String, example: 'It turned out fine.' })
+  reply: string | null;
+
+  @ApiProperty({ nullable: true, type: Date })
+  repliedAt: Date | null;
+
   @ApiProperty({ example: '2026-09-25T10:00:00.000Z' })
   createdAt: Date;
 
@@ -48,6 +63,11 @@ export class DiaryEntryResponseDto {
           })
         : null;
     dto.isFavorite = entry.isFavorite;
+    dto.returnOn = entry.returnOn && toDateKey(entry.returnOn);
+    dto.returnOnHardDay = entry.returnOnHardDay;
+    dto.returnedAt = entry.returnedAt;
+    dto.reply = entry.reply;
+    dto.repliedAt = entry.repliedAt;
     dto.createdAt = entry.createdAt;
     dto.updatedAt = entry.updatedAt;
     return dto;

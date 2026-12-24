@@ -11,6 +11,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
   UploadedFiles,
   UseGuards,
@@ -41,12 +42,14 @@ import { GetDailyMemoryUseCase } from '../application/get-daily-memory.use-case'
 import { GetDiaryFeedUseCase } from '../application/get-diary-feed.use-case';
 import { GetMoodStatsUseCase } from '../application/get-mood-stats.use-case';
 import { GetStreakUseCase } from '../application/get-streak.use-case';
+import { PageReturnsService } from '../application/page-returns.service';
 import { SetDiaryFavoriteUseCase } from '../application/set-diary-favorite.use-case';
 import { DiaryEntryNotFoundError } from '../domain/diary-entry-not-found.error';
 import { MAX_ENTRY_PHOTOS } from '../domain/diary-entry.repository';
 import { InvalidDiaryPhotoError } from '../domain/invalid-diary-photo.error';
 import { InvalidEntryDateError } from '../domain/invalid-entry-date.error';
 import { InvalidFeedCursorError } from '../domain/invalid-feed-cursor.error';
+import { InvalidPageReturnError } from '../domain/invalid-page-return.error';
 import { LocalDateOutOfRangeError } from '../domain/local-date-out-of-range.error';
 import { SongNotFoundError } from '../domain/song-not-found.error';
 import { SongCatalogUnavailableError } from '../../songs/domain/song-catalog-unavailable.error';
@@ -58,6 +61,7 @@ import { GetDiaryFeedQueryDto } from './dto/get-diary-feed-query.dto';
 import { GetStreakQueryDto } from './dto/get-streak-query.dto';
 import { ListDiaryEntriesQueryDto } from './dto/list-diary-entries-query.dto';
 import { MoodStatsResponseDto } from './dto/mood-stats-response.dto';
+import { ReplyToPageDto, SchedulePageReturnDto, WaitingPagesResponseDto } from './dto/page-return.dto';
 import { SetDiaryFavoriteDto } from './dto/set-diary-favorite.dto';
 import { StreakResponseDto } from './dto/streak-response.dto';
 import { UpsertDiaryEntryDto } from './dto/upsert-diary-entry.dto';
@@ -77,6 +81,7 @@ export class DiariesController {
     private readonly getMoodStatsUseCase: GetMoodStatsUseCase,
     private readonly setDiaryFavoriteUseCase: SetDiaryFavoriteUseCase,
     private readonly deleteDiaryEntryUseCase: DeleteDiaryEntryUseCase,
+    private readonly pageReturnsService: PageReturnsService,
   ) {}
 
   @Post()
@@ -213,6 +218,78 @@ export class DiariesController {
     }
   }
 
+  @Get('returns')
+  @ApiOkResponse({ description: 'Pages that came back today, and the one left for a hard day', type: WaitingPagesResponseDto })
+  @ApiBadRequestResponse({ description: "Invalid date, or not the user's local today" })
+  @ApiUnauthorizedResponse({ description: 'Missing/invalid access token' })
+  async getReturns(
+    @CurrentUser() payload: AccessTokenPayload,
+    @Query() query: GetStreakQueryDto,
+  ): Promise<WaitingPagesResponseDto> {
+    try {
+      return WaitingPagesResponseDto.from(await this.pageReturnsService.findWaiting(payload.sub, query.date));
+    } catch (error) {
+      if (error instanceof InvalidEntryDateError || error instanceof LocalDateOutOfRangeError) {
+        throw new BadRequestException(error.message);
+      }
+      throw error;
+    }
+  }
+
+  @Put(':date/return')
+  @ApiOkResponse({ description: 'The entry, sealed until it returns', type: DiaryEntryResponseDto })
+  @ApiBadRequestResponse({ description: 'Invalid date, or a return day out of range' })
+  @ApiNotFoundResponse({ description: 'No entry on that date' })
+  @ApiUnauthorizedResponse({ description: 'Missing/invalid access token' })
+  async scheduleReturn(
+    @CurrentUser() payload: AccessTokenPayload,
+    @Param('date') date: string,
+    @Body() dto: SchedulePageReturnDto,
+  ): Promise<DiaryEntryResponseDto> {
+    try {
+      const entry = await this.pageReturnsService.schedule({
+        userId: payload.sub,
+        date,
+        returnOn: dto.returnOn ?? null,
+        onHardDay: dto.onHardDay,
+      });
+      return DiaryEntryResponseDto.fromEntity(entry);
+    } catch (error) {
+      throw toEntryByDateHttpError(error);
+    }
+  }
+
+  @Post(':date/return/open')
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ description: 'The page, no longer waiting to be opened', type: DiaryEntryResponseDto })
+  @ApiBadRequestResponse({ description: 'Invalid date' })
+  @ApiNotFoundResponse({ description: 'No entry on that date' })
+  @ApiUnauthorizedResponse({ description: 'Missing/invalid access token' })
+  async openReturn(@CurrentUser() payload: AccessTokenPayload, @Param('date') date: string): Promise<DiaryEntryResponseDto> {
+    try {
+      return DiaryEntryResponseDto.fromEntity(await this.pageReturnsService.open(payload.sub, date));
+    } catch (error) {
+      throw toEntryByDateHttpError(error);
+    }
+  }
+
+  @Put(':date/reply')
+  @ApiOkResponse({ description: 'The entry with your reply to it', type: DiaryEntryResponseDto })
+  @ApiBadRequestResponse({ description: 'Invalid date, or the reply is too long' })
+  @ApiNotFoundResponse({ description: 'No entry on that date' })
+  @ApiUnauthorizedResponse({ description: 'Missing/invalid access token' })
+  async reply(
+    @CurrentUser() payload: AccessTokenPayload,
+    @Param('date') date: string,
+    @Body() dto: ReplyToPageDto,
+  ): Promise<DiaryEntryResponseDto> {
+    try {
+      return DiaryEntryResponseDto.fromEntity(await this.pageReturnsService.reply(payload.sub, date, dto.reply));
+    } catch (error) {
+      throw toEntryByDateHttpError(error);
+    }
+  }
+
   @Delete(':date')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiNoContentResponse({ description: 'Entry deleted (soft delete)' })
@@ -280,7 +357,7 @@ export class DiariesController {
 
 // Shared by the routes that address one entry by its :date.
 function toEntryByDateHttpError(error: unknown): unknown {
-  if (error instanceof InvalidEntryDateError) return new BadRequestException(error.message);
+  if (error instanceof InvalidEntryDateError || error instanceof InvalidPageReturnError) return new BadRequestException(error.message);
   if (error instanceof DiaryEntryNotFoundError) return new NotFoundException(error.message);
   return error;
 }

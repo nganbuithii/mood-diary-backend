@@ -54,6 +54,12 @@ class ExportedEntryDto {
   @ApiProperty()
   isFavorite: boolean;
 
+  @ApiProperty({ nullable: true, type: String, description: 'What you wrote back to this page' })
+  reply: string | null;
+
+  @ApiProperty({ nullable: true, type: Date })
+  repliedAt: Date | null;
+
   @ApiProperty({ type: ExportedSongDto, nullable: true })
   song: ExportedSongDto | null;
 
@@ -115,6 +121,8 @@ export class AccountExportDto {
       note: entry.note,
       photoUrls: entry.photoUrls,
       isFavorite: entry.isFavorite,
+      reply: entry.reply,
+      repliedAt: entry.repliedAt,
       song: entry.songTitle
         ? {
             externalId: entry.songExternalId,

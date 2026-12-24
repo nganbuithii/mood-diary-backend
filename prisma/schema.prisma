@@ -86,6 +86,12 @@ model MoodEntry {
   songArtworkUrl String?
   songPreviewUrl String?
   isFavorite     Boolean  @default(false)
+
+  returnOn        DateTime? @db.Date
+  returnOnHardDay Boolean   @default(false)
+  returnedAt      DateTime?
+  reply           String?
+  repliedAt       DateTime?
   
   deletedAt      DateTime?
   entryDate      DateTime @db.Date
@@ -96,6 +102,7 @@ model MoodEntry {
   @@unique([userId, entryDate])
   @@index([userId, mood, entryDate])
   @@index([userId, isFavorite, entryDate])
+  @@index([userId, returnOn])
   @@index([deletedAt])
   @@map("mood_entries")
 }
@@ -118,14 +125,11 @@ model FutureLetter {
   @@map("future_letters")
 }
 
-// A letter sealed for someone else (ADR-007). They read it through `accessToken`, without an account.
 model OutgoingLetter {
   id                    String    @id @default(uuid())
   senderId              String
   recipientEmail        String
   recipientName         String?
-  // Stored as is, not hashed: the hourly job has to put it in the arrival email, and the body
-  // beside it is plaintext anyway, so a hash would protect nothing.
   accessToken           String    @unique
   body                  String
   moodAtWriting         Mood?
@@ -145,7 +149,6 @@ model OutgoingLetter {
   @@map("outgoing_letters")
 }
 
-// Addresses that asked never to receive letters, kept only as a SHA-256 of the normalized email.
 model EmailOptOut {
   emailHash String   @id
   createdAt DateTime @default(now())
@@ -153,13 +156,10 @@ model EmailOptOut {
   @@map("email_opt_outs")
 }
 
-// Highest level reached per achievement. Values are derived from entries on every request;
-// only the high-water mark is stored so a level never drops when pages are deleted.
 model UserAchievement {
   userId        String
   achievementId String
   level         Int
-  // Highest level the user has looked at; anything above it is shown as "new".
   seenLevel     Int      @default(0)
   updatedAt     DateTime @updatedAt
 

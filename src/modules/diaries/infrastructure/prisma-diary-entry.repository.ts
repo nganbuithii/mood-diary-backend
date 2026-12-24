@@ -12,6 +12,7 @@ import { Song } from '../../songs/domain/song-catalog';
 
 const PRISMA_UNIQUE_CONSTRAINT_VIOLATION = 'P2002';
 const PRISMA_RECORD_NOT_FOUND = 'P2025';
+const NO_RETURN = { returnOn: null, returnOnHardDay: false, returnedAt: null, reply: null, repliedAt: null };
 
 @Injectable()
 export class PrismaDiaryEntryRepository implements DiaryEntryRepository {
@@ -48,6 +49,7 @@ export class PrismaDiaryEntryRepository implements DiaryEntryRepository {
         photoUrls: input.photoUrls,
         ...toSongColumns(input.song),
         isFavorite: input.isFavorite,
+        ...(input.resetReturn ? NO_RETURN : {}),
         deletedAt: null,
       },
     });

@@ -29,6 +29,11 @@ function buildEntry(overrides: Partial<DiaryEntryEntity> = {}): DiaryEntryEntity
     songArtworkUrl: null,
     songPreviewUrl: null,
     isFavorite: false,
+    returnOn: null,
+    returnOnHardDay: false,
+    returnedAt: null,
+    reply: null,
+    repliedAt: null,
     deletedAt: null,
     entryDate: new Date('2026-09-25T00:00:00.000Z'),
     createdAt: new Date('2026-01-01T00:00:00.000Z'),
@@ -320,7 +325,7 @@ describe('DiariesService', () => {
 
         await service.upsertEntry({ userId: 'user-1', date: '2026-09-25', mood: 'SAD' }, NOW);
 
-        expect(diaryEntryRepository.upsertCalls[0]).toMatchObject({ photoUrls: [], song: null, isFavorite: false });
+        expect(diaryEntryRepository.upsertCalls[0]).toMatchObject({ photoUrls: [], song: null, isFavorite: false, resetReturn: true });
       });
 
       it('still uses the photos and song sent with the new entry', async () => {
@@ -348,6 +353,7 @@ describe('DiariesService', () => {
 
         expect(diaryEntryRepository.upsertCalls[0].photoUrls).toBeUndefined();
         expect(diaryEntryRepository.upsertCalls[0].isFavorite).toBeUndefined();
+        expect(diaryEntryRepository.upsertCalls[0].resetReturn).toBeUndefined();
       });
     });
   });

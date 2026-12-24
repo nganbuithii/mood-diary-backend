@@ -23,6 +23,8 @@ export class PrismaAccountRepository implements AccountRepository {
             note: true,
             photoUrls: true,
             isFavorite: true,
+            reply: true,
+            repliedAt: true,
             songExternalId: true,
             songTitle: true,
             songArtist: true,

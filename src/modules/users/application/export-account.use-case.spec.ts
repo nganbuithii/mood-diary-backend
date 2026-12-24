@@ -30,6 +30,8 @@ function buildData(letters: AccountExportLetter[] = []): AccountExportData {
         note: 'A good day',
         photoUrls: ['https://cdn.test/photo.jpg'],
         isFavorite: true,
+        reply: null,
+        repliedAt: null,
         songExternalId: null,
         songTitle: null,
         songArtist: null,

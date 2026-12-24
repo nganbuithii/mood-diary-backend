@@ -20,6 +20,11 @@ export interface DiaryEntryEntity {
   songArtworkUrl: string | null;
   songPreviewUrl: string | null;
   isFavorite: boolean;
+  returnOn: Date | null;
+  returnOnHardDay: boolean;
+  returnedAt: Date | null;
+  reply: string | null;
+  repliedAt: Date | null;
   deletedAt: Date | null;
   entryDate: Date;
   createdAt: Date;
@@ -35,6 +40,7 @@ export interface UpsertDiaryEntryInput {
   song?: Song | null;
   /** Omit to keep the current value. */
   isFavorite?: boolean;
+  resetReturn?: boolean;
 }
 
 export interface MoodCount {

@@ -78,7 +78,8 @@ RefreshToken       (id, userId FK, tokenHash UNIQUE, familyId, revokedAt?, repla
 PasswordResetToken (id, userId FK, tokenHash UNIQUE, usedAt?, expiresAt, createdAt)
 MoodEntry          (id, userId FK, entryDate DATE, mood enum, note?, photoUrls text[],
                     songExternalId?, songTitle?, songArtist?, songArtworkUrl?, songPreviewUrl?,
-                    isFavorite, deletedAt?, createdAt, updatedAt)
+                    isFavorite, returnOn DATE?, returnOnHardDay, returnedAt?, reply?, repliedAt?,
+                    deletedAt?, createdAt, updatedAt)
 FutureLetter       (id, userId FK, body, moodAtWriting?, deliverAt, openedAt?,
                     emailSentAt?, emailAttempts, createdAt)
 UserAchievement    (userId FK, achievementId, level, seenLevel, updatedAt) PK (userId, achievementId)
@@ -98,6 +99,7 @@ và entry của user đó.
 | `MoodEntry(userId, entryDate)` UNIQUE | Quy tắc "một ngày một trang"; cũng là khoá định danh entry trong API (ADR-001) và khoá cho upsert |
 | `MoodEntry(userId, mood, entryDate)` index | Feed lọc theo mood, mới nhất trước |
 | `MoodEntry(userId, isFavorite, entryDate)` index | Feed favorites, mới nhất trước |
+| `MoodEntry(userId, returnOn)` index | Trang tới ngày quay về của một user (ADR-008) |
 | `MoodEntry(deletedAt)` index | Job purge tìm entry đã soft delete quá hạn. Thiếu index này, truy vấn phải quét gần hết bảng khi có ít entry bị xoá (đo 2026-10-01, 200k dòng: ~500–1200 ms → 0.4 ms) |
 | `FutureLetter(userId, deliverAt)` index | Hộp thư của một user, sắp theo ngày mở |
 | `FutureLetter(emailSentAt, deliverAt)` index | Cron tìm thư đã tới hạn mà chưa gửi email |
@@ -426,3 +428,20 @@ AWS (DVA-C02, SAA) trên app thật với chi phí gần $0.
 
 **Xem xét lại khi:** lưu lượng đủ lớn để Lambda đắt hơn một instance chạy liên tục, hoặc cần kết
 nối DB lâu dài (WebSocket, transaction dài).
+
+### ADR-008 — Trang nhật ký quay về (2026-12-24)
+
+**Bối cảnh:** khi đóng trang, người viết chọn khi nào trang đó quay về: một ngày cụ thể, "một ngày
+khó", hoặc chỉ giữ lại. Khi trang quay về, họ viết trả lời cho mình ngày đó.
+
+**Quyết định:** lưu ngay trên `MoodEntry`, không tạo `FutureLetter`. Trang quay về là chính trang đó
+(có ảnh, bài hát, mọi lần sửa), không phải bản sao; trang không có chữ cũng quay về được.
+
+- `returnOn` là ngày lịch (DATE), so với hôm nay theo giờ địa phương mà client gửi lên, giống streak.
+- `PUT /diaries/:date/return` thay lựa chọn cũ và xoá `returnedAt`. `returnOn` và `onHardDay` loại trừ nhau.
+- `GET /diaries/returns?date=` chỉ trả ngày và mood (phong bì). "Ngày khó" trả trang chờ lâu nhất,
+  không tính trang của hôm nay. Client tự quyết định khi nào hỏi; server không tự mở trang.
+- `POST /diaries/:date/return/open` đánh dấu đã mở. `PUT /diaries/:date/reply` lưu một lời trả lời mỗi trang.
+- Viết lại ngày đã xoá thì reset các cột này, cùng quy tắc với favorite (ADR-002).
+
+**Còn mở:** chưa có email báo khi trang quay về; người dùng thấy nó khi mở Today.

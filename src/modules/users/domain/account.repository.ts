@@ -13,6 +13,8 @@ export interface AccountExportEntry {
   note: string | null;
   photoUrls: string[];
   isFavorite: boolean;
+  reply: string | null;
+  repliedAt: Date | null;
   songExternalId: string | null;
   songTitle: string | null;
   songArtist: string | null;
